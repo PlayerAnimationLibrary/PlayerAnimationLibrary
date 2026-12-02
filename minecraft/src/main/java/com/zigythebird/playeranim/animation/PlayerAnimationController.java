@@ -3,6 +3,7 @@ package com.zigythebird.playeranim.animation;
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
 import com.zigythebird.playeranim.util.RenderUtil;
 import com.zigythebird.playeranimcore.animation.AnimationController;
@@ -84,7 +85,7 @@ public class PlayerAnimationController extends HumanoidAnimationController {
         Vec3f pivot = getBonePosition(name);
         Vec3 position = avatar.getPosition(tickDelta).subtract(cameraPos).add(pivot.x(), pivot.y(), pivot.z());
         poseStack.translate(position.x(), position.y(), position.z());
-        poseStack.rotateDegrees(Axis.YP, 180 - Mth.lerp(tickDelta, avatar.yBodyRotO, avatar.yBodyRot));
+        PalVersionCompat.INSTANCE.rotateDegrees(poseStack, Axis.YP, 180 - Mth.lerp(tickDelta, avatar.yBodyRotO, avatar.yBodyRot));
         RenderUtil.translateMatrixToBone(poseStack, this.activeBones.get(name));
         return poseStack;
     }

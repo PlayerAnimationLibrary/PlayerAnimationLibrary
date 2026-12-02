@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.zigythebird.playeranim.mixin.v26_3",
+  "plugin": "com.zigythebird.playeranim.mixin.v26_3.Pal26_3MixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "CapeLayer263Mixin",
+    "ItemInHandLayer263Mixin",
+    "firstPerson.FirstPersonHandsAndItemsMixin",
+    "firstPerson.ItemInHandRenderer263Mixin"
+  ],
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
