@@ -4,7 +4,7 @@ import org.apache.commons.lang3.StringUtils
 plugins {
     id "idea"
     id "org.redlance.dima_dencep.gradle.PublishToDiscord" version "1.0.8"
-    id "org.redlance.graft" version "0.1.0" apply false
+    id "org.redlance.graft" version "0.2.0" apply false
     id "me.champeau.jmh" version "0.7.4" apply false
 }
 

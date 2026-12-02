@@ -1,7 +1,6 @@
 {
   "required": true,
   "package": "com.zigythebird.playeranim.mixin.pre263",
-  "plugin": "com.zigythebird.playeranim.mixin.pre263.PalPre263MixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "client": [

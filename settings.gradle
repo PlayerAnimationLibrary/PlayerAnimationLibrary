@@ -1,7 +1,6 @@
 pluginManagement {
     repositories {
         maven { url = "https://repo.redlance.org/public" }
-        mavenLocal()
         maven { url = "https://maven.msrandom.net/repository/cloche" }
         gradlePluginPortal()
     }

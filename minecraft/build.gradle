@@ -17,7 +17,6 @@ graft {
 
     common {
         accessWideners.from(file("src/main/resources/player_animation_library.classtweaker"))
-        mixins.from(file("src/main/resources/player_animation_library.mixins.json"))
 
         dependencies {
             api(project(":core")) {
@@ -37,18 +36,11 @@ graft {
     neoforge {}
 
     // Intermediate shared layers (analogous to KMP's nonWebMain)
-    def pre263 = shared("pre263") {
-        mixins.from(file("src/pre263/resources/player_animation_library-pre26_3.mixins.json"))
-    }
-    def mc262Plus = shared("mc262Plus") {
-        mixins.from(file("src/mc262Plus/resources/player_animation_library-26_2_plus.mixins.json"))
-    }
+    def pre263 = shared("pre263")
+    def mc262Plus = shared("mc262Plus")
 
     version(rootProject.minecraft_version) {
         dependsOn(mc262Plus)
-        common {
-            mixins.from(file("src/26.3/common/resources/player_animation_library-26_3.mixins.json"))
-        }
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version)
@@ -60,9 +52,6 @@ graft {
 
     version(rootProject.minecraft_version_26_2) {
         dependsOn(pre263, mc262Plus)
-        common {
-            mixins.from(file("src/26.2/common/resources/player_animation_library-26_2.mixins.json"))
-        }
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version_26_2)
@@ -74,9 +63,6 @@ graft {
 
     version(rootProject.minecraft_version_26_1) {
         dependsOn(pre263)
-        common {
-            mixins.from(file("src/26.1/common/resources/player_animation_library-26_1.mixins.json"))
-        }
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version_26_1)
