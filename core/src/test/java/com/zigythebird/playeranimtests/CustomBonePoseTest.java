@@ -39,6 +39,13 @@ public class CustomBonePoseTest {
     }
 
     @Test
+    @DisplayName("A vanilla-parent drawn bone leaves its vanilla parent's pose to the part")
+    public void vanillaParentModelUnderVanilla() {
+        TestAnimationController controller = play("{\"d\": {\"pivot\": [0, 28, 0], \"parent\": \"minecraft:block/carved_pumpkin\"}}", "{\"d\": \"head\"}");
+        assertYaw(controller, "d", 15);
+    }
+
+    @Test
     @DisplayName("A drawn bone under a bone without a model takes that bone as it is posed itself")
     public void drawnUnderPivot() {
         TestAnimationController controller = play("{\"p\": %1$s, \"d\": %2$s}", "{\"p\": \"head\", \"d\": \"p\"}");

@@ -4,6 +4,7 @@ import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
+import com.zigythebird.playeranim.animation.cmm.BoneModel;
 import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
 import com.zigythebird.playeranim.util.RenderUtil;
 import com.zigythebird.playeranimcore.PlayerAnimLib;
@@ -102,7 +103,10 @@ public class PlayerAnimationController extends HumanoidAnimationController {
     protected CustomBone createCustomBone(String name, CustomModelBone data, @Nullable String baseParent) {
         if (data.hasModelData()) {
             try {
-                return new MinecraftCustomBone(name, data, baseParent, this::getBonePosition);
+                BoneModel model = BoneModel.load(name, data);
+                if (model != null) {
+                    return new MinecraftCustomBone(name, data, baseParent, this::getBonePosition, model);
+                }
             } catch (Exception e) {
                 PlayerAnimLib.LOGGER.error("Failed to load custom model for bone: {}!", name, e);
             }

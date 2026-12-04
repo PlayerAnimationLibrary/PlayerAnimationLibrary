@@ -68,6 +68,7 @@ public class CustomModelBinaryTest {
 
         Assertions.assertEquals(bone.pivot(), read.pivot(), "pivot mismatch");
         assertSameTexture(bone.texture(), read.texture());
+        Assertions.assertEquals(version >= 7 ? bone.parent() : null, read.parent(), "parent mismatch");
 
         if (bone.elements() == null) {
             Assertions.assertNull(read.elements(), "expected null elements");
@@ -695,6 +696,103 @@ public class CustomModelBinaryTest {
             Assertions.assertTrue(read.texture().file().jxl());
             assertSameTexture(texture, read.texture());
             buf.release();
+        }
+    }
+
+    @Test
+    @DisplayName("Vanilla model bone using parent directly round-trips and reports model data")
+    void vanillaParentOnly() {
+        CustomModelBone bone = new CustomModelBone(new Vec3f(0, 24, 0), null, null, "minecraft:block/carved_pumpkin");
+        Assertions.assertTrue(bone.hasModelData());
+        assertRoundTrip(bone, 7);
+
+        CustomModelBone noNamespace = new CustomModelBone(Vec3f.ZERO, null, null, "item/diamond_sword");
+        Assertions.assertTrue(noNamespace.hasModelData());
+        assertRoundTrip(noNamespace, 7);
+    }
+
+    @Test
+    @DisplayName("Bone with parent and custom texture round-trips")
+    void parentWithTexture() {
+        AnimationImage tex = TestImages.image(2, 2, 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF);
+        CustomModelBone bone = new CustomModelBone(new Vec3f(0, 32, 0), tex, null, "minecraft:block/cross");
+        Assertions.assertTrue(bone.hasModelData());
+        assertRoundTrip(bone, 7);
+    }
+
+    @Test
+    @DisplayName("Loaded vanilla model bone (including omitted pivot) equals and hashes as its network copy")
+    void loadedVanillaModelEqualsReceived() {
+        String json = """
+                {
+                  "model": {
+                    "hat": {
+                      "parent": "minecraft:block/carved_pumpkin"
+                    },
+                    "flower": {
+                      "pivot": [0, 32, 0],
+                      "parent": "block/cross",
+                      "texture": "%s"
+                    },
+                    "empty_parent": {
+                      "pivot": [1, 2, 3],
+                      "parent": ""
+                    }
+                  },
+                  "animations": {"vanilla_test": {"loop": true}}
+                }
+                """.formatted(base64Png(2, 2, 0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC));
+        Animation loaded = UniversalAnimLoader.loadAnimations(JsonParser.parseString(json).getAsJsonObject()).get("vanilla_test");
+
+        ByteBuf buf = Unpooled.buffer();
+        AnimationBinary.write(buf, loaded);
+        Animation received = AnimationBinary.read(buf);
+        buf.release();
+
+        CustomModelBone hat = loaded.bones().get("hat");
+        Assertions.assertEquals(Vec3f.ZERO, hat.pivot());
+        Assertions.assertEquals("minecraft:block/carved_pumpkin", hat.parent());
+        Assertions.assertTrue(hat.hasModelData());
+        Assertions.assertEquals(hat, received.bones().get("hat"));
+        Assertions.assertEquals(hat.hashCode(), received.bones().get("hat").hashCode());
+
+        CustomModelBone flower = loaded.bones().get("flower");
+        Assertions.assertEquals("block/cross", flower.parent());
+        Assertions.assertTrue(flower.hasModelData());
+        Assertions.assertEquals(flower, received.bones().get("flower"));
+        Assertions.assertEquals(flower.hashCode(), received.bones().get("flower").hashCode());
+
+        CustomModelBone emptyParent = loaded.bones().get("empty_parent");
+        Assertions.assertNull(emptyParent.parent());
+        Assertions.assertFalse(emptyParent.hasModelData());
+        Assertions.assertEquals(new Vec3f(1, 2, 3).hashCode(), emptyParent.hashCode());
+    }
+
+    @Test
+    @DisplayName("Invalid parent model IDs are rejected at load, write, and read")
+    void rejectsInvalidParent() {
+        for (String bad : new String[]{"UPPER/case", "a:b:c", ":path", "ns:", "bad space", "mod/bad!"}) {
+            JsonObject boneJson = new JsonObject();
+            boneJson.add("pivot", vec3(0, 0, 0));
+            boneJson.addProperty("parent", bad);
+            JsonObject model = new JsonObject();
+            model.add("prop", boneJson);
+            JsonObject root = new JsonObject();
+            root.add("model", model);
+            root.add("animations", new JsonObject());
+            Assertions.assertThrows(JsonParseException.class, () -> UniversalAnimLoader.loadAnimations(root), "load should reject: " + bad);
+
+            ByteBuf writeBuf = Unpooled.buffer();
+            CustomModelBone badBone = new CustomModelBone(Vec3f.ZERO, null, null, bad);
+            Assertions.assertThrows(JsonParseException.class, () -> NetworkUtils.writeCustomBone(writeBuf, badBone, 7), "write should reject: " + bad);
+            writeBuf.release();
+
+            ByteBuf readBuf = Unpooled.buffer();
+            NetworkUtils.writeVec3f(readBuf, Vec3f.ZERO);
+            VarIntUtils.writeVarInt(readBuf, 8); // hasParent
+            ProtocolUtils.writeString(readBuf, bad);
+            Assertions.assertThrows(IllegalArgumentException.class, () -> NetworkUtils.readCustomBone(readBuf, 7, NetworkUtils.MAX_TEXTURE_PIXELS), "read should reject: " + bad);
+            readBuf.release();
         }
     }
 }

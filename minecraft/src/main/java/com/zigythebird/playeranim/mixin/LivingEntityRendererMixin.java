@@ -34,7 +34,6 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -47,8 +46,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.Collections;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends EntityRenderer<T, S> {
@@ -128,14 +125,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extend
 
             poseStack.pushPose();
             mcBone.translateToBone(poseStack, humanoidModel, animationPlayer, owner);
-
-            submitNodeCollector.submitBlockModel(poseStack, mcBone.getRenderType(), Collections.singletonList(mcBone),
-                    BlockModelRenderState.EMPTY_TINTS,
-                    state.lightCoords,
-                    OverlayTexture.NO_OVERLAY,
-                    state.outlineColor
-            );
-
+            mcBone.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
             poseStack.popPose();
         });
     }

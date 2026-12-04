@@ -2,6 +2,7 @@ package com.zigythebird.playeranimcore.network;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
 import com.zigythebird.playeranimcore.animation.AnimationImage;
 import com.zigythebird.playeranimcore.animation.CustomModelBone;
 import com.zigythebird.playeranimcore.math.Vec3f;
@@ -56,13 +57,14 @@ public class NetworkUtils {
     }
 
     /**
-     * boneFlags (varint): bit0=hasTexture, bit1=isJpegXl (else PNG), bit2=hasElements
+     * boneFlags (varint): bit0=hasTexture, bit1=isJpegXl (else PNG), bit2=hasElements, bit3=hasParent
      */
     public static CustomModelBone readCustomBone(ByteBuf buf, int version, long maxTexturePixels) {
         Vec3f pivot = readVec3f(buf);
 
         AnimationImage texture = null;
         JsonArray elements = null;
+        String parent = null;
 
         if (version >= 7) {
             int boneFlags = VarIntUtils.readVarInt(buf);
@@ -78,9 +80,16 @@ public class NetworkUtils {
                     elements.add(CustomModelUtils.readBlockElement(buf, version));
                 }
             }
+
+            if ((boneFlags & 8) != 0) {
+                parent = ProtocolUtils.readString(buf);
+                if (!CustomModelBone.isValidResourceLocation(parent)) {
+                    throw new IllegalArgumentException("Invalid parent model id: " + parent);
+                }
+            }
         }
 
-        return new CustomModelBone(pivot, texture, elements);
+        return new CustomModelBone(pivot, texture, elements, parent);
     }
 
     public static void writeCustomBone(ByteBuf buf, CustomModelBone bone, int version) {
@@ -88,6 +97,10 @@ public class NetworkUtils {
 
         if (version >= 7) {
             AnimationImage.Encoded texture = bone.texture() == null ? null : bone.texture().network();
+            String parent = bone.parent() == null || bone.parent().isEmpty() ? null : bone.parent();
+            if (parent != null && !CustomModelBone.isValidResourceLocation(parent)) {
+                throw new JsonParseException("Invalid parent model id: " + parent);
+            }
 
             int boneFlags = 0;
             if (texture != null) {
@@ -95,6 +108,7 @@ public class NetworkUtils {
                 if (texture.jxl()) boneFlags |= 2;
             }
             if (bone.elements() != null) boneFlags |= 4;
+            if (parent != null) boneFlags |= 8;
             VarIntUtils.writeVarInt(buf, boneFlags);
 
             if (texture != null) {
@@ -107,6 +121,10 @@ public class NetworkUtils {
                 for (JsonElement el : bone.elements()) {
                     CustomModelUtils.writeBlockElement(buf, el.getAsJsonObject(), version);
                 }
+            }
+
+            if (parent != null) {
+                ProtocolUtils.writeString(buf, parent);
             }
         }
     }

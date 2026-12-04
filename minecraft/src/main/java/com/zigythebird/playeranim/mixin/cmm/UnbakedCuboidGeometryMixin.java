@@ -2,7 +2,7 @@ package com.zigythebird.playeranim.mixin.cmm;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
+import com.zigythebird.playeranim.animation.cmm.CuboidBoneModel;
 import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -21,8 +21,8 @@ public class UnbakedCuboidGeometryMixin {
             )
     )
     private static Material.Baked pal$resolveCustomBoneSlot(MaterialBaker instance, TextureSlots slots, String id, ModelDebugName name, Operation<Material.Baked> original) {
-        if (name instanceof MinecraftCustomBone customBone) {
-            return new Material.Baked(customBone.getSprite(), true);
+        if (name instanceof CuboidBoneModel customBone) {
+            return customBone.resolveSlot(slots, id);
         }
         return original.call(instance, slots, id, name);
     }

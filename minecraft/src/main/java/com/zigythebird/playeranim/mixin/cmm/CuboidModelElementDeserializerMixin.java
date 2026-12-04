@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
+import com.zigythebird.playeranim.animation.cmm.CuboidBoneModel;
 import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,7 +28,7 @@ public class CuboidModelElementDeserializerMixin {
     )
     private Vector3f pal$getCustomBonePosition(JsonObject object, String key, Operation<Vector3f> original, @Local(argsOnly = true) JsonDeserializationContext context) {
         // Custom models span the whole player, past the block model bounds
-        if (context instanceof MinecraftCustomBone) {
+        if (context instanceof CuboidBoneModel) {
             return getVector3f(object, key);
         }
         return original.call(object, key);

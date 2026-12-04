@@ -1,6 +1,7 @@
 package com.zigythebird.playeranimtests;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.CustomModelBone;
 import com.zigythebird.playeranimcore.animation.keyframe.BoneAnimation;
 import com.zigythebird.playeranimcore.network.AnimationBinary;
 import com.zigythebird.playeranimtests.framework.AnimationsProvider;
@@ -40,7 +41,9 @@ public class BinaryRoundtripTest {
         BoneAnimation torso = animation.boneAnimations().get("torso");
         if (torso != null && !torso.bendKeyFrames().isEmpty()) return;
 
-        for (int version = 1; version <= AnimationBinary.getCurrentVersion(); version++) {
+        // Custom bone models (and their drawn-vs-pivot parent semantics) were added in v7.
+        int minVersion = animation.bones().values().stream().anyMatch(CustomModelBone::hasModelData) ? 7 : 1;
+        for (int version = minVersion; version <= AnimationBinary.getCurrentVersion(); version++) {
             ByteBuf buf = Unpooled.buffer();
             try {
                 AnimationBinary.write(buf, version, animation);

@@ -1,0 +1,69 @@
+{
+  "format_version": "1.8.0",
+  "model": {
+    "trident": {
+      "pivot": [-8, -12, -8],
+      "parent": "minecraft:trident"
+    }
+  },
+  "parents": {
+    "trident": "right_item"
+  },
+  "animations": {
+    "trident_spin": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0] },
+            "0.4": { "vector": [0, 12, -4], "easing": "easeInOutSine" },
+            "1.0": { "vector": [-6, -15, 4], "easing": "easeInOutSine" },
+            "1.4": { "vector": [10, 18, -3], "easing": "easeOutCubic" },
+            "2.0": { "vector": [0, 0, 0], "easing": "easeInOutSine" }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [-35, 0, 10] },
+            "0.4": { "vector": [-105, -15, 25], "easing": "easeOutCubic" },
+            "1.0": { "vector": [-145, 10, 15], "easing": "easeInOutSine" },
+            "1.4": { "vector": [-55, -20, 5], "easing": "easeOutBack" },
+            "2.0": { "vector": [-35, 0, 10], "easing": "easeInOutSine" }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [10, 0, -10] },
+            "0.4": { "vector": [-25, 15, -25], "easing": "easeInOutSine" },
+            "1.4": { "vector": [20, -10, -15], "easing": "easeOutCubic" },
+            "2.0": { "vector": [10, 0, -10], "easing": "easeInOutSine" }
+          }
+        },
+        "right_item": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0] },
+            "0.4": { "vector": [0, 0, 0], "easing": "linear" },
+            "1.0": { "vector": [360, 0, 0], "easing": "easeInOutCubic" },
+            "2.0": { "vector": [360, 0, 0], "easing": "linear" }
+          }
+        },
+        "trident": {
+          "position": {
+            "vector": [-14, 24, 6]
+          },
+          "rotation": {
+            "vector": [90, 0, 0]
+          },
+          "scale": {
+            "vector": [
+              "q.is_item_equipped('right_hand') ? 0 : 1",
+              "q.is_item_equipped('right_hand') ? 0 : 1",
+              "q.is_item_equipped('right_hand') ? 0 : 1"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
