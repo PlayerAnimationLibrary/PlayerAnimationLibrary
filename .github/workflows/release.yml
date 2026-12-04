@@ -29,6 +29,19 @@ jobs:
           distribution: 'microsoft'
           java-version: '25'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: wrapper
+
+      - name: Cache Cloche
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/minecraft-codev
+          key: minecraft-codev-${{ runner.os }}-${{ hashFiles('gradle.properties', '**/src/**/resources/*.classtweaker') }}
+          restore-keys: |
+            minecraft-codev-${{ runner.os }}-
+
       - name: Grant Execute Permission
         run: chmod +x gradlew
 
@@ -40,7 +53,7 @@ jobs:
         id: gradle_properties
         with:
           path: './gradle.properties'
-          properties: 'minecraft_version mod_version'
+          properties: 'minecraft_version minecraft_version_26_2 minecraft_version_26_1 mod_version'
 
       - name: Run Publish
         id: publish_merged
@@ -51,14 +64,14 @@ jobs:
           modrinth-featured: true
           modrinth-unfeature-mode: any
 
-          github-tag: v${{ steps.gradle_properties.outputs.mod_version }}+${{ steps.gradle_properties.outputs.minecraft_version }}
+          github-tag: v${{ steps.gradle_properties.outputs.mod_version }}+mc.26.x
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
           curseforge-id: 1283899
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
-          name: ${{ steps.gradle_properties.outputs.mod_version }}+${{ steps.gradle_properties.outputs.minecraft_version }}
-          version: ${{ steps.gradle_properties.outputs.mod_version }}
+          name: ${{ steps.gradle_properties.outputs.mod_version }}+mc.26.x
+          version: ${{ steps.gradle_properties.outputs.mod_version }}+mc.26.x
 
           files: |
             ./minecraft/build/libs/PlayerAnimationLibMerged-*.jar
@@ -69,6 +82,10 @@ jobs:
             neoforge
 
           game-versions: |
+            ${{ steps.gradle_properties.outputs.minecraft_version_26_1 }}
+            26.1.1
+            26.1.2
+            ${{ steps.gradle_properties.outputs.minecraft_version_26_2 }}
             ${{ steps.gradle_properties.outputs.minecraft_version }}
 
           changelog-file: CHANGELOG.md

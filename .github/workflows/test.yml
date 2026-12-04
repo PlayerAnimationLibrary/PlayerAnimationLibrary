@@ -16,9 +16,22 @@ jobs:
                   distribution: microsoft
                   java-version: 25
 
+            - name: Setup Gradle
+              uses: gradle/actions/setup-gradle@v6.4.1
+              with:
+                  gradle-version: wrapper
+
+            - name: Cache Cloche
+              uses: actions/cache@v6
+              with:
+                  path: ~/.gradle/caches/minecraft-codev
+                  key: minecraft-codev-${{ runner.os }}-${{ hashFiles('gradle.properties', '**/src/**/resources/*.classtweaker') }}
+                  restore-keys: |
+                      minecraft-codev-${{ runner.os }}-
+
             - name: Grant Execute Permission
               run: chmod +x gradlew
 
-            - name: Test
+            - name: Build and Test
               run: |
-                  ./gradlew test
+                  ./gradlew build
