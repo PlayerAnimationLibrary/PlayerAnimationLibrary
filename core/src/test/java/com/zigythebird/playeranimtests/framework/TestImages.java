@@ -37,6 +37,6 @@ public final class TestImages {
     }
 
     public static AnimationImage image(int width, int height, int... argb) {
-        return AnimationImage.decode(png(width, height, argb), Long.MAX_VALUE);
+        return AnimationImage.decode(png(width, height, argb));
     }
 }

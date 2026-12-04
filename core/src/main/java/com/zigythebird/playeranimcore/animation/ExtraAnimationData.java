@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.google.j2objc.annotations.ReflectionSupport;
 import com.zigythebird.playeranimcore.enums.AnimationFormat;
-import com.zigythebird.playeranimcore.network.NetworkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -90,7 +89,7 @@ public record ExtraAnimationData(Map<String, Object> data) {
         }
         ByteBuffer file = getBinary(name);
         if (file == null) return null;
-        AnimationImage image = AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS);
+        AnimationImage image = AnimationImage.decode(file);
         put(name, image);
         return image;
     }

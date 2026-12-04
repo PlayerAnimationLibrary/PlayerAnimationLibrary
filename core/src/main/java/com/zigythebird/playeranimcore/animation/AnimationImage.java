@@ -1,5 +1,6 @@
 package com.zigythebird.playeranimcore.animation;
 
+import com.zigythebird.playeranimcore.network.NetworkUtils;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufOutputStream;
 import io.netty.buffer.Unpooled;
@@ -29,6 +30,7 @@ import java.nio.ByteBuffer;
  */
 public final class AnimationImage {
     private static final JxlEncoderOptions NETWORK_ENCODING = JxlEncoderOptions.lossless().toBuilder().effort(9).build();
+    private static final String NOT_PNG_OR_JXL = "Not a PNG or JPEG XL image";
 
     private final int width;
     private final int height;
@@ -95,36 +97,37 @@ public final class AnimationImage {
     }
 
     /**
-     * Decodes a PNG or JPEG XL file that was not received, told apart by its signature. A JPEG XL file is read by
-     * {@link #jxlLimits} before the decoder reads it, so both read it in memory: where the source holds it, or where
-     * it is read into once.
+     * Decodes a PNG or JPEG XL file that was not received, of at most {@link NetworkUtils#MAX_TEXTURE_PIXELS} pixels.
+     * A JPEG XL file is read by {@link #jxlLimits} before the decoder reads it, so both read it in memory: where the
+     * source holds it, or where it is read into once.
+     *
+     * @throws IllegalArgumentException if the format is neither
      */
-    private static AnimationImage decode(MediaSource file, long maxPixels) {
-        MediaLimits limits = limits(maxPixels).build();
-        if (!isJxl(file)) {
+    private static AnimationImage decode(MediaSource file, ImageFormat format) {
+        MediaLimits limits = limits(NetworkUtils.MAX_TEXTURE_PIXELS).build();
+        if (format == ImageFormat.PNG) {
             return new AnimationImage(file, false, limits, false);
         }
+        if (format != ImageFormat.JXL) {
+            throw new IllegalArgumentException(NOT_PNG_OR_JXL);
+        }
         try (MediaSource memory = MediaSource.of(file.readAll(limits, true))) {
-            return new AnimationImage(memory, true, jxlLimits(memory, maxPixels), false);
+            return new AnimationImage(memory, true, jxlLimits(memory, NetworkUtils.MAX_TEXTURE_PIXELS), false);
         }
     }
 
     /**
-     * Tells a PNG file from a JPEG XL one by its signature, read through the source as the decoders read it.
+     * Tells the format of a file by its signature, read through the source as the decoders read it.
      *
-     * @throws IllegalArgumentException if the file is neither
+     * @throws IllegalArgumentException if the signature is of no image format
      */
-    private static boolean isJxl(MediaSource file) {
+    private static ImageFormat format(MediaSource file) {
         byte[] header = new byte[ImageFormat.DETECTION_LENGTH];
         int length = 0;
         for (int read; length < header.length && (read = file.read(length, header, length, header.length - length)) > 0; ) {
             length += read;
         }
-        ImageFormat format = ImageFormat.detect(header, length).orElse(null);
-        if (format != ImageFormat.PNG && format != ImageFormat.JXL) {
-            throw new IllegalArgumentException("Not a PNG or JPEG XL image");
-        }
-        return format == ImageFormat.JXL;
+        return ImageFormat.detect(header, length).orElseThrow(() -> new IllegalArgumentException(NOT_PNG_OR_JXL));
     }
 
     /**
@@ -153,14 +156,26 @@ public final class AnimationImage {
      * Decodes a PNG or JPEG XL file, told apart by its signature, where the array holds it. Nothing of the array is
      * kept.
      *
-     * @param maxPixels the most pixels the image may have
      * @throws IllegalArgumentException if the file is neither
-     * @throws MediaException.LimitExceeded if the image has more pixels
+     * @throws MediaException.LimitExceeded if the image has more than {@link NetworkUtils#MAX_TEXTURE_PIXELS} pixels
      * @throws MediaException if the file is not a valid image of its format
      */
-    public static AnimationImage decode(byte[] file, long maxPixels) {
+    public static AnimationImage decode(byte[] file) {
         try (MediaSource source = MediaSource.of(file)) {
-            return decode(source, maxPixels);
+            return decode(source, format(source));
+        }
+    }
+
+    /**
+     * Decodes a file of a known format as {@link #decode(byte[])} does, without telling the format by the signature.
+     *
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}
+     * @throws IllegalArgumentException if the format is neither
+     * @throws MediaException if the file is not a valid image of that format, or too large
+     */
+    public static AnimationImage decode(byte[] file, ImageFormat format) {
+        try (MediaSource source = MediaSource.of(file)) {
+            return decode(source, format);
         }
     }
 
@@ -168,14 +183,27 @@ public final class AnimationImage {
      * Decodes a PNG or JPEG XL file, told apart by its signature, where the buffer holds it: from its position to its
      * limit, which are left unchanged. Nothing of the buffer is kept.
      *
-     * @param maxPixels the most pixels the image may have
      * @throws IllegalArgumentException if the file is neither
-     * @throws MediaException.LimitExceeded if the image has more pixels
+     * @throws MediaException.LimitExceeded if the image has more than {@link NetworkUtils#MAX_TEXTURE_PIXELS} pixels
      * @throws MediaException if the file is not a valid image of its format
      */
-    public static AnimationImage decode(ByteBuffer file, long maxPixels) {
+    public static AnimationImage decode(ByteBuffer file) {
         try (MediaSource source = MediaSource.of(file)) {
-            return decode(source, maxPixels);
+            return decode(source, format(source));
+        }
+    }
+
+    /**
+     * Decodes a file of a known format as {@link #decode(ByteBuffer)} does, without telling the format by the
+     * signature.
+     *
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}
+     * @throws IllegalArgumentException if the format is neither
+     * @throws MediaException if the file is not a valid image of that format, or too large
+     */
+    public static AnimationImage decode(ByteBuffer file, ImageFormat format) {
+        try (MediaSource source = MediaSource.of(file)) {
+            return decode(source, format);
         }
     }
 
@@ -185,16 +213,30 @@ public final class AnimationImage {
      * after the file, since a JPEG XL file is read to the end of the stream and a PNG file may be read past its own.
      * Nothing of the stream is kept, and it is not closed.
      *
-     * @param maxPixels the most pixels the image may have
      * @throws IllegalArgumentException if the file is neither
-     * @throws MediaException.LimitExceeded if the image has more pixels, or the file more bytes than
-     * {@link MediaLimits#maxBytes()} allows
+     * @throws MediaException.LimitExceeded if the image has more than {@link NetworkUtils#MAX_TEXTURE_PIXELS} pixels,
+     * or the file more bytes than {@link MediaLimits#maxBytes()} allows
      * @throws MediaException.Io if reading the stream fails
      * @throws MediaException if the file is not a valid image of its format
      */
-    public static AnimationImage decode(InputStream stream, long maxPixels) {
+    public static AnimationImage decode(InputStream stream) {
         try (MediaSource source = MediaSource.of(stream, -1, StreamSourceOptions.memoryOnly())) {
-            return decode(source, maxPixels);
+            return decode(source, format(source));
+        }
+    }
+
+    /**
+     * Decodes a file of a known format as {@link #decode(InputStream)} does, without telling the format by the
+     * signature.
+     *
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}
+     * @throws IllegalArgumentException if the format is neither
+     * @throws MediaException.Io if reading the stream fails
+     * @throws MediaException if the file is not a valid image of that format, or too large
+     */
+    public static AnimationImage decode(InputStream stream, ImageFormat format) {
+        try (MediaSource source = MediaSource.of(stream, -1, StreamSourceOptions.memoryOnly())) {
+            return decode(source, format);
         }
     }
 

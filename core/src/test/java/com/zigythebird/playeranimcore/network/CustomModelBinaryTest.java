@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.redlance.mocha.parser.util.network.ProtocolUtils;
 import org.redlance.mocha.parser.util.network.VarIntUtils;
 import org.redlance.smalt.MediaException;
+import org.redlance.smalt.image.ImageFormat;
 import org.redlance.smalt.image.jxl.JxlAnimationEncoder;
 import org.redlance.smalt.image.jxl.JxlDecoder;
 import org.redlance.smalt.image.jxl.JxlEncoder;
@@ -701,11 +702,26 @@ public class CustomModelBinaryTest {
             AnimationImage expected = TestImages.image(2, 2, pixels);
             for (ByteBuffer buffer : new ByteBuffer[]{ByteBuffer.allocate(file.length + 5), ByteBuffer.allocateDirect(file.length + 5)}) {
                 buffer.position(3).put(file).flip().position(3);
-                Assertions.assertEquals(expected, AnimationImage.decode(buffer, Long.MAX_VALUE));
+                Assertions.assertEquals(expected, AnimationImage.decode(buffer));
                 Assertions.assertEquals(3, buffer.position(), "position");
                 Assertions.assertEquals(3 + file.length, buffer.limit(), "limit");
             }
         }
+    }
+
+    @Test
+    @DisplayName("A file of the format the caller names decodes as that format from an array, a buffer or a stream, and fails as another")
+    void decodesNamedFormat() {
+        int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
+        AnimationImage expected = TestImages.image(2, 2, pixels);
+        byte[] png = TestImages.png(2, 2, pixels);
+        byte[] jxl = TestImages.jxl(2, 2, pixels);
+        Assertions.assertEquals(expected, AnimationImage.decode(png, ImageFormat.PNG));
+        Assertions.assertEquals(expected, AnimationImage.decode(ByteBuffer.allocateDirect(jxl.length).put(jxl).flip(), ImageFormat.JXL));
+        Assertions.assertEquals(expected, AnimationImage.decode(new ByteArrayInputStream(png), ImageFormat.PNG));
+        Assertions.assertThrows(MediaException.class, () -> AnimationImage.decode(jxl, ImageFormat.PNG));
+        Assertions.assertThrows(MediaException.class, () -> AnimationImage.decode(new ByteArrayInputStream(png), ImageFormat.JXL));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> AnimationImage.decode(png, ImageFormat.WEBP));
     }
 
     @Test
@@ -726,12 +742,11 @@ public class CustomModelBinaryTest {
                     super.close();
                 }
             };
-            AnimationImage image = AnimationImage.decode(stream, NetworkUtils.MAX_TEXTURE_PIXELS);
-            Assertions.assertEquals(AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS), image);
+            AnimationImage image = AnimationImage.decode(stream);
+            Assertions.assertEquals(AnimationImage.decode(file), image);
             Assertions.assertFalse(closed[0], "the stream belongs to the caller");
         }
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> AnimationImage.decode(new ByteArrayInputStream(new byte[]{1, 2, 3}), NetworkUtils.MAX_TEXTURE_PIXELS));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> AnimationImage.decode(new ByteArrayInputStream(new byte[]{1, 2, 3})));
     }
 
     @Test
@@ -744,8 +759,7 @@ public class CustomModelBinaryTest {
         }
         byte[] file = JxlEncoder.encode(TestImages.picture(2048, 2048, pixels), JxlEncoderOptions.lossless().toBuilder().effort(1).build());
         Assertions.assertTrue(file.length > StreamSourceOptions.DEFAULT_MEMORY_BUDGET, "the noise should not compress below the budget");
-        Assertions.assertEquals(AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS),
-                AnimationImage.decode(new ByteArrayInputStream(file), NetworkUtils.MAX_TEXTURE_PIXELS));
+        Assertions.assertEquals(AnimationImage.decode(file), AnimationImage.decode(new ByteArrayInputStream(file)));
     }
 
     @Test
@@ -776,7 +790,7 @@ public class CustomModelBinaryTest {
         Assertions.assertThrows(MediaException.Unsupported.class, () -> NetworkUtils.readCustomBone(received, 7, NetworkUtils.MAX_TEXTURE_PIXELS));
         received.release();
 
-        AnimationImage loaded = AnimationImage.decode(lossy, Long.MAX_VALUE);
+        AnimationImage loaded = AnimationImage.decode(lossy);
         ByteBuf buf = Unpooled.buffer();
         NetworkUtils.writeCustomBone(buf, new CustomModelBone(new Vec3f(0, 0, 0), loaded, null), 7);
         assertSameTexture(loaded, NetworkUtils.readCustomBone(buf, 7, NetworkUtils.MAX_TEXTURE_PIXELS).texture());
@@ -816,7 +830,7 @@ public class CustomModelBinaryTest {
     void sendsLoadedTextureAsJxl() {
         int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
         for (byte[] file : new byte[][]{TestImages.png(2, 2, pixels), TestImages.jxlInContainer(2, 2, pixels)}) {
-            AnimationImage texture = AnimationImage.decode(file, Long.MAX_VALUE);
+            AnimationImage texture = AnimationImage.decode(file);
             Assertions.assertTrue(texture.network().jxl());
             Assertions.assertSame(texture.network(), texture.network(), "encoded once");
             Assertions.assertNotEquals(Unpooled.wrappedBuffer(file), texture.network().bytes(), "encoded from the pixels");

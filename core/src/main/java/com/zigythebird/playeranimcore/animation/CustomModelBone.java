@@ -55,7 +55,7 @@ public record CustomModelBone(
         @Override
         public AnimationImage deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext ctx) throws JsonParseException {
             try {
-                return AnimationImage.decode(Base64.getDecoder().decode(json.getAsString()), NetworkUtils.MAX_TEXTURE_PIXELS);
+                return AnimationImage.decode(Base64.getDecoder().decode(json.getAsString()));
             } catch (MediaException | IllegalArgumentException e) {
                 throw new JsonParseException(e);
             }
