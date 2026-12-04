@@ -40,6 +40,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
+import org.redlance.mocha.runtime.value.Function;
+import org.redlance.mocha.runtime.value.StringValue;
+import org.redlance.mocha.runtime.value.Value;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -83,6 +86,7 @@ public final class MolangQueries {
     public static final String IS_IN_WATER = "is_in_water";
     public static final String IS_IN_WATER_OR_RAIN = "is_in_water_or_rain";
     public static final String IS_INVISIBLE = "is_invisible";
+    public static final String IS_ITEM_EQUIPPED = "is_item_equipped";
     public static final String IS_LEASHED = "is_leashed";
     public static final String IS_MOVING = "is_moving";
     public static final String IS_ON_FIRE = "is_on_fire";
@@ -223,6 +227,7 @@ public final class MolangQueries {
             return invuln == 0 ? 0 : invuln - actor.getAnimationData().getPartialTick();
         });
         MolangLoader.setBoolQuery(binding, IS_BABY, actor -> ((PlayerAnimationController) actor).getAvatar().isBaby());
+        binding.set(IS_ITEM_EQUIPPED, (Function<AnimationController>) (ctx, args) -> Value.of(isItemEquipped(((PlayerAnimationController) ctx.entity()).getAvatar(), args)));
         MolangLoader.setBoolQuery(binding, IS_SLEEPING, actor -> ((PlayerAnimationController) actor).getAvatar().isSleeping());
         MolangLoader.setBoolQuery(binding, IS_USING_ITEM, actor -> ((PlayerAnimationController) actor).getAvatar().isUsingItem());
         MolangLoader.setBoolQuery(binding, IS_WALL_CLIMBING, actor -> ((PlayerAnimationController) actor).getAvatar().onClimbable());
@@ -233,5 +238,27 @@ public final class MolangQueries {
         MolangLoader.setDoubleQuery(binding, MAX_HEALTH, actor -> ((PlayerAnimationController) actor).getAvatar().getMaxHealth());
         MolangLoader.setDoubleQuery(binding, SCALE, actor -> ((PlayerAnimationController) actor).getAvatar().getScale());
         MolangLoader.setDoubleQuery(binding, SLEEP_ROTATION, actor -> Optional.ofNullable(((PlayerAnimationController) actor).getAvatar().getBedOrientation()).map(Direction::toYRot).orElse(0f));
+    }
+
+    private static boolean isItemEquipped(Avatar avatar, Function.Arguments args) {
+        if (args.length() == 0) {
+            return !avatar.getMainHandItem().isEmpty();
+        }
+        Value slot = args.next().eval();
+        if (slot instanceof StringValue stringValue) {
+            return switch (stringValue.value()) {
+                case "main_hand", "slot.weapon.mainhand" -> !avatar.getMainHandItem().isEmpty();
+                case "off_hand", "slot.weapon.offhand" -> !avatar.getOffhandItem().isEmpty();
+                case "right_hand" -> !avatar.getItemHeldByArm(HumanoidArm.RIGHT).isEmpty();
+                case "left_hand" -> !avatar.getItemHeldByArm(HumanoidArm.LEFT).isEmpty();
+                default -> false;
+            };
+        }
+        int index = slot == null ? 0 : (int) slot.getAsNumber();
+        return switch (index) {
+            case 0 -> !avatar.getMainHandItem().isEmpty();
+            case 1 -> !avatar.getOffhandItem().isEmpty();
+            default -> false;
+        };
     }
 }

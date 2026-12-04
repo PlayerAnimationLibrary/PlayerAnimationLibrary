@@ -10,9 +10,9 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.enums.TransformType;
 import com.zigythebird.playeranimcore.molang.MolangLoader;
-import org.redlance.common.utils.ReflectUtils;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -40,17 +40,20 @@ public class TestAnimationController extends HumanoidAnimationController {
      * Strips the begin/end-tick lerp metadata so the controller stays in parity with {@code KeyframeAnimationPlayer} (which has no equivalent).
      */
     public static TestAnimationController playing(Animation animation) {
-        animation.data().data().remove(ExtraAnimationData.BEGIN_TICK_KEY);
+        HashMap<String, Object> extra = new HashMap<>(animation.data().data());
+        extra.remove(ExtraAnimationData.BEGIN_TICK_KEY);
 
-        if (animation.data().has(ExtraAnimationData.END_TICK_KEY)) {
-            float endTick = (float) animation.data().data().remove(ExtraAnimationData.END_TICK_KEY);
-            if (endTick != animation.length()) {
-                ReflectUtils.setRecordFieldFloat(animation, "length", endTick);
-            }
+        float length = animation.length();
+        if (extra.containsKey(ExtraAnimationData.END_TICK_KEY)) {
+            length = (float) extra.remove(ExtraAnimationData.END_TICK_KEY);
         }
 
+        Animation stripped = new Animation(
+                new ExtraAnimationData(extra), length, animation.loopType(),
+                animation.boneAnimations(), animation.keyFrames(), animation.bones(), animation.parents()
+        );
         TestAnimationController controller = new TestAnimationController();
-        controller.triggerAnimation(RawAnimation.begin().then(animation, Animation.LoopType.PLAY_ONCE));
+        controller.triggerAnimation(RawAnimation.begin().then(stripped, Animation.LoopType.PLAY_ONCE));
         return controller;
     }
 
@@ -59,10 +62,15 @@ public class TestAnimationController extends HumanoidAnimationController {
      * Strips the begin-tick lerp metadata for the same parity reason as {@link #playing}.
      */
     public static TestAnimationController looping(Animation animation) {
-        animation.data().data().remove(ExtraAnimationData.BEGIN_TICK_KEY);
+        HashMap<String, Object> extra = new HashMap<>(animation.data().data());
+        extra.remove(ExtraAnimationData.BEGIN_TICK_KEY);
 
+        Animation stripped = new Animation(
+                new ExtraAnimationData(extra), animation.length(), animation.loopType(),
+                animation.boneAnimations(), animation.keyFrames(), animation.bones(), animation.parents()
+        );
         TestAnimationController controller = new TestAnimationController();
-        controller.triggerAnimation(RawAnimation.begin().then(animation, Animation.LoopType.DEFAULT));
+        controller.triggerAnimation(RawAnimation.begin().then(stripped, Animation.LoopType.DEFAULT));
         return controller;
     }
 

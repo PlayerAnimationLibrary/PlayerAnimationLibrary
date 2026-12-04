@@ -4,11 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import org.joml.Matrix4fc;
 
 /**
  * Helper class for various methods and functions useful while rendering
  */
 public final class RenderUtil {
+	private static final float MIN_SCALE_SQ = 1.0E-8F;
+
 	public static void rotateMatrixAroundBone(PoseStack poseStack, PlayerAnimBone bone) {
 		rotateZYX(poseStack.last(), bone.rotation.z, bone.rotation.y, bone.rotation.x);
 	}
@@ -49,6 +52,10 @@ public final class RenderUtil {
 
 	public static void translateMatrixToBone(PoseStack poseStack, PlayerAnimBone bone) {
 		poseStack.translate(bone.position.x / 16, bone.position.y / 16, bone.position.z / 16);
+		RenderUtil.applyBoneRotationScale(poseStack, bone);
+	}
+
+	public static void applyBoneRotationScale(PoseStack poseStack, PlayerAnimBone bone) {
 		RenderUtil.rotateMatrixAroundBone(poseStack, bone);
 		poseStack.scale(bone.scale.x, bone.scale.y, bone.scale.z);
 	}
@@ -67,5 +74,13 @@ public final class RenderUtil {
 	public static void rotateZYX(PoseStack.Pose matrices, float angleZ, float angleY, float angleX) {
 		matrices.pose().rotateZYX(angleZ, angleY, angleX);
 		matrices.normal().rotateZYX(angleZ, angleY, angleX);
+	}
+
+	public static boolean isDegenerateScale(Matrix4fc pose) {
+		int zeroAxes = 0;
+		if (!(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02() >= MIN_SCALE_SQ)) zeroAxes++;
+		if (!(pose.m10() * pose.m10() + pose.m11() * pose.m11() + pose.m12() * pose.m12() >= MIN_SCALE_SQ)) zeroAxes++;
+		if (!(pose.m20() * pose.m20() + pose.m21() * pose.m21() + pose.m22() * pose.m22() >= MIN_SCALE_SQ)) zeroAxes++;
+		return zeroAxes >= 2;
 	}
 }

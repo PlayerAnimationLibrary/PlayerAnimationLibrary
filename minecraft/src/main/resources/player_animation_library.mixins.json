@@ -11,6 +11,9 @@
     "LivingEntityRendererMixin",
     "PlayerCapeModelMixin",
     "PlayerModelMixin",
+    "cmm.CuboidModelElementDeserializerMixin",
+    "cmm.ItemModelGeneratorMixin",
+    "cmm.UnbakedCuboidGeometryMixin",
     "firstPerson.HumanoidArmorLayerMixin",
     "firstPerson.ItemInHandLayerMixin",
     "firstPerson.LivingEntityRendererMixin"

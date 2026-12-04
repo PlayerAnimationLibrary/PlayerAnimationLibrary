@@ -25,6 +25,7 @@ graft {
         }
 
         includes {
+            include("org.redlance.smalt:smalt:${rootProject.smalt_version}") { transitive = false }
             include("org.redlance.common-utils:services:${rootProject.commonutils_version}") { transitive = false }
             include("org.redlance.mochafloats:parser:${rootProject.molang_version}") { transitive = false }
             include("org.redlance.mochafloats:lexer:${rootProject.molang_version}") { transitive = false }
