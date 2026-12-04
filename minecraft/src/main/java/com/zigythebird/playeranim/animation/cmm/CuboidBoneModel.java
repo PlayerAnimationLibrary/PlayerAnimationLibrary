@@ -7,6 +7,7 @@ import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
 import com.zigythebird.playeranim.util.AnimationImageTexture;
 import com.zigythebird.playeranimcore.PlayerAnimLib;
@@ -17,7 +18,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -31,7 +31,6 @@ import net.minecraft.client.resources.model.cuboid.ItemModelGenerator;
 import net.minecraft.client.resources.model.cuboid.MissingCuboidModel;
 import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
 import net.minecraft.client.resources.model.sprite.AtlasManager;
@@ -43,7 +42,6 @@ import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -83,7 +81,7 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
     private final String debugName;
     private @Nullable TextureAtlasSprite cachedAtlas;
     private List<BlockStateModelPart> parts = List.of();
-    private ItemQuads itemQuads = ItemQuads.EMPTY;
+    private @Nullable BoneModel atlasQuads;
 
     private CuboidBoneModel(String boneName, CustomModelBone data, @Nullable Identifier parentId, @Nullable ResolvedModel parent) {
         this.ownGeometry = parseElements(data.elements());
@@ -134,7 +132,7 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
 
     private void bake(@Nullable ResolvedModel parent) {
         this.parts = List.of();
-        this.itemQuads = ItemQuads.EMPTY;
+        this.atlasQuads = null;
 
         UnbakedGeometry geometry = this.ownGeometry != null
                 ? this.ownGeometry
@@ -151,7 +149,7 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
             boolean ao = parent == null || parent.getTopAmbientOcclusion();
             this.parts = List.of(new SimpleModelWrapper(quads, ao, this.customMaterial));
         } else {
-            this.itemQuads = ItemQuads.split(quads.getAll());
+            this.atlasQuads = PalVersionCompat.INSTANCE.createAtlasQuadsModel(quads.getAll());
         }
     }
 
@@ -233,12 +231,8 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
                     poseStack, this.renderType, this.parts,
                     BlockModelRenderState.EMPTY_TINTS, lightCoords, overlayCoords, outlineColor
             );
-        } else {
-            if (this.itemQuads.isEmpty()) return;
-            submitNodeCollector.submitItem(
-                    poseStack, ItemDisplayContext.NONE, lightCoords, overlayCoords, outlineColor,
-                    BlockModelRenderState.EMPTY_TINTS, this.itemQuads, ItemStackRenderState.FoilType.NONE
-            );
+        } else if (this.atlasQuads != null) {
+            this.atlasQuads.submit(poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
         }
     }
 
@@ -298,7 +292,7 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
     private static TextureAtlasSprite loadAtlasSprite(AnimationImage texture) {
         RenderSystem.assertOnRenderThread();
         Identifier texId = Objects.requireNonNullElseGet(RELEASED_TEXTURES.poll(), () -> PlayerAnimLibMod.id("cmb/texture_" + TEXTURE_COUNTER.getAndIncrement()));
-        Minecraft.getInstance().getTextureManager().register(texId, new AnimationImageTexture(texId::toString, texture));
+        Minecraft.getInstance().getTextureManager().register(texId, AnimationImageTexture.create(texId::toString, texture));
 
         int w = texture.width();
         int h = texture.height();

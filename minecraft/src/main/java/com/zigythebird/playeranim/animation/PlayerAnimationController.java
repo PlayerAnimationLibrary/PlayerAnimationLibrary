@@ -3,6 +3,7 @@ package com.zigythebird.playeranim.animation;
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
 import com.zigythebird.playeranim.animation.cmm.BoneModel;
 import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
@@ -94,7 +95,7 @@ public class PlayerAnimationController extends HumanoidAnimationController {
         Vec3f pivot = getBonePosition(bone.getName());
         Vec3 position = avatar.getPosition(tickDelta).subtract(cameraPos).add(pivot.x(), pivot.y(), pivot.z());
         poseStack.translate(position.x(), position.y(), position.z());
-        poseStack.rotateDegrees(Axis.YP, 180 - Mth.lerp(tickDelta, avatar.yBodyRotO, avatar.yBodyRot));
+        PalVersionCompat.INSTANCE.rotateDegrees(poseStack, Axis.YP, 180 - Mth.lerp(tickDelta, avatar.yBodyRotO, avatar.yBodyRot));
         RenderUtil.translateMatrixToBone(poseStack, bone);
         return poseStack;
     }
@@ -112,5 +113,13 @@ public class PlayerAnimationController extends HumanoidAnimationController {
             }
         }
         return super.createCustomBone(name, data, baseParent);
+    }
+
+    @Override
+    public String toString() {
+        return "AnimationController{" +
+                "avatar=" + this.avatar.toString() +
+                ", super=" + super.toString() +
+                '}';
     }
 }

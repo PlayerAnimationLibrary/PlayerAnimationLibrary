@@ -25,6 +25,7 @@
 package com.zigythebird.playeranim.molang;
 
 import com.google.j2objc.annotations.J2ObjCIncompatible;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranimcore.animation.AnimationController;
 import com.zigythebird.playeranimcore.molang.MolangLoader;
@@ -176,7 +177,7 @@ public final class MolangQueries {
 
             return directionId < 2 ? 6 : directionId;
         });
-        MolangLoader.setDoubleQuery(binding, DISTANCE_FROM_CAMERA, actor -> Minecraft.getInstance().gameRenderer.mainCamera().position().distanceTo(((PlayerAnimationController) actor).getAvatar().position()));
+        MolangLoader.setDoubleQuery(binding, DISTANCE_FROM_CAMERA, actor -> PalVersionCompat.INSTANCE.getMainCamera().position().distanceTo(((PlayerAnimationController) actor).getAvatar().position()));
         MolangLoader.setDoubleQuery(binding, GET_ACTOR_INFO_ID, actor -> ((PlayerAnimationController) actor).getAvatar().getId());
         MolangLoader.setDoubleQuery(binding, EQUIPMENT_COUNT, actor -> ((PlayerAnimationController) actor).getAvatar() instanceof EquipmentUser armorable ? Arrays.stream(EquipmentSlot.values()).filter(EquipmentSlot::isArmor).filter(slot -> !armorable.getItemBySlot(slot).isEmpty()).count() : 0);
         MolangLoader.setBoolQuery(binding, HAS_COLLISION, actor -> !((PlayerAnimationController) actor).getAvatar().noPhysics);
@@ -221,7 +222,10 @@ public final class MolangQueries {
         MolangLoader.setDoubleQuery(binding, HEAD_Y_ROTATION, actor -> ((PlayerAnimationController) actor).getAvatar().getViewYRot(actor.getAnimationData().getPartialTick()));
         MolangLoader.setDoubleQuery(binding, HEALTH, actor -> ((PlayerAnimationController) actor).getAvatar().getHealth());
         MolangLoader.setDoubleQuery(binding, HURT_TIME, actor -> ((PlayerAnimationController) actor).getAvatar().hurtTime == 0 ? 0 : ((PlayerAnimationController) actor).getAvatar().hurtTime - actor.getAnimationData().getPartialTick());
-        MolangLoader.setDoubleQuery(binding, INVULNERABLE_TICKS, actor -> ((PlayerAnimationController) actor).getAvatar().getInvulnerableTime() == 0 ? 0 : ((PlayerAnimationController) actor).getAvatar().getInvulnerableTime() - actor.getAnimationData().getPartialTick());
+        MolangLoader.setDoubleQuery(binding, INVULNERABLE_TICKS, actor -> {
+            int invuln = PalVersionCompat.INSTANCE.getInvulnerableTime(((PlayerAnimationController) actor).getAvatar());
+            return invuln == 0 ? 0 : invuln - actor.getAnimationData().getPartialTick();
+        });
         MolangLoader.setBoolQuery(binding, IS_BABY, actor -> ((PlayerAnimationController) actor).getAvatar().isBaby());
         binding.set(IS_ITEM_EQUIPPED, (Function<AnimationController>) (ctx, args) -> Value.of(isItemEquipped(((PlayerAnimationController) ctx.entity()).getAvatar(), args)));
         MolangLoader.setBoolQuery(binding, IS_SLEEPING, actor -> ((PlayerAnimationController) actor).getAvatar().isSleeping());

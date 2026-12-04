@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.zigythebird.playeranim.mixin.v26_1",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "firstPerson.ItemInHandRenderer261Mixin",
+    "firstPerson.LevelRenderer261Mixin"
+  ],
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

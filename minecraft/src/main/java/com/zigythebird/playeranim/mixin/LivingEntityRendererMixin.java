@@ -26,6 +26,7 @@ package com.zigythebird.playeranim.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.accessors.IAvatarAnimationState;
 import com.zigythebird.playeranim.animation.AvatarAnimManager;
 import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
@@ -68,8 +69,8 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extend
                     poseStack.scale(-1.0F, -1.0F, 1.0F);
                     poseStack.translate(0.0F, state.eyeHeight, 0.0F);
                     if (animationPlayer.isFirstPersonFollowsCamera()) {
-                        poseStack.rotateDegrees(Axis.YP, -state.yRot);
-                        poseStack.rotateDegrees(Axis.XP, -state.xRot);
+                        PalVersionCompat.INSTANCE.rotateDegrees(poseStack, Axis.YP, -state.yRot);
+                        PalVersionCompat.INSTANCE.rotateDegrees(poseStack, Axis.XP, -state.xRot);
                     }
                     poseStack.translate(0.0F, -state.eyeHeight, 0.0F);
                     poseStack.scale(-1.0F, -1.0F, 1.0F);
