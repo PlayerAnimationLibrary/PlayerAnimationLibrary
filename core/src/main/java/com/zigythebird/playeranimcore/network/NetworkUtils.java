@@ -11,6 +11,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.redlance.mocha.parser.util.network.ProtocolUtils;
 import org.redlance.mocha.parser.util.network.VarIntUtils;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -70,7 +71,7 @@ public class NetworkUtils {
             int boneFlags = VarIntUtils.readVarInt(buf);
 
             if ((boneFlags & 1) != 0) {
-                texture = AnimationImage.read(buf, ProtocolUtils.readCount(buf), (boneFlags & 2) != 0, maxTexturePixels);
+                texture = AnimationImage.read(buf, ProtocolUtils.readCount(buf), (boneFlags & 2) != 0 ? ImageFormat.JXL : ImageFormat.PNG, maxTexturePixels);
             }
 
             if ((boneFlags & 4) != 0) {
@@ -105,7 +106,7 @@ public class NetworkUtils {
             int boneFlags = 0;
             if (texture != null) {
                 boneFlags |= 1;
-                if (texture.jxl()) boneFlags |= 2;
+                if (texture.format() == ImageFormat.JXL) boneFlags |= 2;
             }
             if (bone.elements() != null) boneFlags |= 4;
             if (parent != null) boneFlags |= 8;

@@ -831,14 +831,14 @@ public class CustomModelBinaryTest {
         int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
         for (byte[] file : new byte[][]{TestImages.png(2, 2, pixels), TestImages.jxlInContainer(2, 2, pixels)}) {
             AnimationImage texture = AnimationImage.decode(file);
-            Assertions.assertTrue(texture.network().jxl());
+            Assertions.assertEquals(ImageFormat.JXL, texture.network().format());
             Assertions.assertSame(texture.network(), texture.network(), "encoded once");
             Assertions.assertNotEquals(Unpooled.wrappedBuffer(file), texture.network().bytes(), "encoded from the pixels");
 
             ByteBuf buf = Unpooled.buffer();
             NetworkUtils.writeCustomBone(buf, new CustomModelBone(new Vec3f(0, 0, 0), texture, null), 7);
             CustomModelBone read = NetworkUtils.readCustomBone(buf, 7, NetworkUtils.MAX_TEXTURE_PIXELS);
-            Assertions.assertTrue(read.texture().network().jxl());
+            Assertions.assertEquals(ImageFormat.JXL, read.texture().network().format());
             assertSameTexture(texture, read.texture());
             buf.release();
         }

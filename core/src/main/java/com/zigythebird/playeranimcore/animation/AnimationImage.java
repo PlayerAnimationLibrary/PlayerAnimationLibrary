@@ -45,10 +45,16 @@ public final class AnimationImage {
      * A PNG or JPEG XL file, kept in a buffer that cannot be changed or released through this record.
      *
      * @param bytes the file, from its reader index to its writer index
-     * @param jxl whether it is JPEG XL rather than PNG
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}
      */
-    public record Encoded(ByteBuf bytes, boolean jxl) {
+    public record Encoded(ByteBuf bytes, ImageFormat format) {
+        /**
+         * @throws IllegalArgumentException if the format is neither
+         */
         public Encoded {
+            if (format != ImageFormat.PNG && format != ImageFormat.JXL) {
+                throw new IllegalArgumentException(NOT_PNG_OR_JXL);
+            }
             bytes = Unpooled.unreleasableBuffer(bytes.duplicate().asReadOnly());
         }
 
@@ -61,14 +67,21 @@ public final class AnimationImage {
         }
     }
 
-    private AnimationImage(MediaSource file, boolean jxl, MediaLimits limits, boolean received) {
+    /**
+     * @throws IllegalArgumentException if the format is neither PNG nor JPEG XL
+     */
+    private AnimationImage(MediaSource file, ImageFormat format, MediaLimits limits, boolean received) {
         ImageDecoderOptions options = ImageDecoderOptions.builder()
                 .limits(limits)
                 .exact(received)
                 .boundedWork(received)
                 .build();
         Allocation target = new Allocation();
-        DecodedPixels decoded = jxl ? JxlDecoder.decodeInto(file, options, target) : PngDecoder.decodeInto(file, options, target);
+        DecodedPixels decoded = switch (format) {
+            case PNG -> PngDecoder.decodeInto(file, options, target);
+            case JXL -> JxlDecoder.decodeInto(file, options, target);
+            default -> throw new IllegalArgumentException(NOT_PNG_OR_JXL);
+        };
         this.width = decoded.width();
         this.height = decoded.height();
         this.alpha = decoded.hasAlpha();
@@ -105,14 +118,11 @@ public final class AnimationImage {
      */
     private static AnimationImage decode(MediaSource file, ImageFormat format) {
         MediaLimits limits = limits(NetworkUtils.MAX_TEXTURE_PIXELS).build();
-        if (format == ImageFormat.PNG) {
-            return new AnimationImage(file, false, limits, false);
-        }
         if (format != ImageFormat.JXL) {
-            throw new IllegalArgumentException(NOT_PNG_OR_JXL);
+            return new AnimationImage(file, format, limits, false);
         }
         try (MediaSource memory = MediaSource.of(file.readAll(limits, true))) {
-            return new AnimationImage(memory, true, jxlLimits(memory, NetworkUtils.MAX_TEXTURE_PIXELS), false);
+            return new AnimationImage(memory, format, jxlLimits(memory, NetworkUtils.MAX_TEXTURE_PIXELS), false);
         }
     }
 
@@ -136,19 +146,21 @@ public final class AnimationImage {
      * the image, as {@link ImageDecoderOptions#exact()} describes, and a JPEG XL image must be coded the way
      * {@link #network()} codes one, lossless, as {@link ImageDecoderOptions#boundedWork()} describes.
      *
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}, as the packet gives it
      * @param maxPixels the most pixels the image may have
+     * @throws IllegalArgumentException if the format is neither
      * @throws MediaException.LimitExceeded if the image has more pixels
      * @throws MediaException.Unsupported if the file holds more than the image, or is coded otherwise
      * @throws MediaException if the file is not a valid image of its format
      */
-    public static AnimationImage read(ByteBuf buf, int length, boolean jxl, long maxPixels) {
+    public static AnimationImage read(ByteBuf buf, int length, ImageFormat format, long maxPixels) {
         ByteBuf file = buf.readSlice(length);
         AnimationImage image;
         // A received file is one frame of the size of its image, so it needs no jxlLimits
         try (MediaSource source = MediaSource.of(file.nioBuffer())) {
-            image = new AnimationImage(source, jxl, limits(maxPixels).build(), true);
+            image = new AnimationImage(source, format, limits(maxPixels).build(), true);
         }
-        image.network = new Encoded(Unpooled.copiedBuffer(file), jxl);
+        image.network = new Encoded(Unpooled.copiedBuffer(file), format);
         return image;
     }
 
@@ -271,7 +283,7 @@ public final class AnimationImage {
                     try (MediaSink sink = MediaSink.of(new ByteBufOutputStream(encoded))) {
                         JxlEncoder.encode(MemorySegment.ofBuffer(this.pixels), this.width, this.height, this.alpha, NETWORK_ENCODING, sink);
                     }
-                    this.network = network = new Encoded(encoded, true);
+                    this.network = network = new Encoded(encoded, ImageFormat.JXL);
                 }
             }
         }
