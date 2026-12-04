@@ -1,226 +1,106 @@
-import org.apache.commons.lang3.StringUtils
-import xyz.wagyourtail.unimined.api.minecraft.MinecraftConfig
-
 plugins {
-    id "xyz.wagyourtail.unimined"
-    id "com.gradleup.shadow"
-}
-
-sourceSets {
-    fabric
-    neoforge
-}
-
-unimined.minecraft(sourceSets.main) {
-    version rootProject.minecraft_version
-
-    fabric {
-        loader rootProject.fabric_loader_version
-        accessWidener file("src/main/resources/player_animation_library.classtweaker")
-    }
-
-    source {
-        sourceGenerator.javaVersion = JavaVersion.VERSION_25
-        sourceGenerator.generator("1.12.0")
-    }
-
-    defaultRemapJar = false
-}
-
-unimined.minecraft(sourceSets.fabric) {
-    combineWith(sourceSets.main)
-
-    fabric {
-        loader project.fabric_loader_version
-        accessWidener file("src/main/resources/player_animation_library.classtweaker")
-    }
-    defaultRemapJar = true
-}
-
-unimined.minecraft(sourceSets.neoforge) {
-    combineWith(sourceSets.main)
-
-    neoForge {
-        loader("net.neoforged:neoforge:$rootProject.neoforge_version:universal")
-        mixinConfig("player_animation_library.mixins.json")
-
-        accessTransformer(provider {
-            def transformed = file("src/main/resources/player_animation_library.classtweaker").text
-                    .replaceFirst(/classTweaker\s+v\d+\s+(\S+)/, 'accessWidener v2 $1')
-                    .readLines()
-                    .findAll { line ->
-                        !line.trim().startsWith("transitive-inject-interface") && !line.trim().startsWith("inject-interface")
-                    }
-                    .join("\n")
-
-            def out = layout.buildDirectory.file("generated/player_animation_library.classtweaker").get().asFile
-            try {
-                out.parentFile.mkdirs()
-                out.write(transformed)
-                return aw2at(out)
-            } finally {
-                out.delete()
-            }
-        }.get())
-    }
-    defaultRemapJar = true
+    id "org.redlance.graft"
 }
 
 configurations {
-    shadow
-
-    fabricCompileClasspath.extendsFrom compileClasspath
-    neoforgeCompileClasspath.extendsFrom compileClasspath
-    fabricRuntimeClasspath.extendsFrom runtimeClasspath
-    neoforgeRuntimeClasspath.extendsFrom runtimeClasspath
-
-    platformInclude
-    fabricInclude.extendsFrom platformInclude
-    neoforgeInclude.extendsFrom platformInclude
+    shadowBundle {
+        transitive = false
+    }
 }
 
 dependencies {
-    // Core
-    api(project(":core"))
-    shadow(project(path: ":core")) { transitive = false }
-
-    // Common
-    platformInclude("org.redlance.common-utils:services:$rootProject.commonutils_version") { transitive = false }
-    platformInclude("org.redlance.mochafloats:parser:$rootProject.molang_version") { transitive = false }
-    platformInclude("org.redlance.mochafloats:lexer:$rootProject.molang_version") { transitive = false }
-    platformInclude("org.redlance.mochafloats:runtime:$rootProject.molang_version") { transitive = false }
-
-    // Fabric
-    fabricImplementation fabricApi.fabricModule("fabric-command-api-v2", rootProject.fabric_api_version)
-    fabricImplementation fabricApi.fabricModule("fabric-resource-loader-v1", rootProject.fabric_api_version)
-
-    // Neoforge
+    shadowBundle(project(":core"))
 }
 
-jar {
-    if (!rootProject.version.toString().contains("dev") && !project.gradle.startParameter.taskNames.contains("runClient")) {
-        processResources.exclude('assets/player_animation_library/player_animations/*')
+graft {
+    modId = "player_animation_library"
+
+    common {
+        accessWideners.from(file("src/main/resources/player_animation_library.classtweaker"))
+
+        dependencies {
+            api(project(":core")) {
+                graft.excludeMinecraftLibs(it)
+            }
+        }
+
+        includes {
+            include("org.redlance.common-utils:services:${rootProject.commonutils_version}") { transitive = false }
+            include("org.redlance.mochafloats:parser:${rootProject.molang_version}") { transitive = false }
+            include("org.redlance.mochafloats:lexer:${rootProject.molang_version}") { transitive = false }
+            include("org.redlance.mochafloats:runtime:${rootProject.molang_version}") { transitive = false }
+        }
     }
-    archiveClassifier.set "dev"
-}
 
-[tasks.processResources, tasks.processFabricResources, tasks.processNeoforgeResources].each {
-    it.inputs.property "version", project.version
+    fabric {}
+    neoforge {}
 
-    it.filesMatching(["META-INF/neoforge.mods.toml", "fabric.mod.json"]) {
-        expand version: project.version
+    // Intermediate shared layers (analogous to KMP's nonWebMain)
+    def pre263 = shared("pre263")
+    def mc262Plus = shared("mc262Plus")
+
+    version(rootProject.minecraft_version) {
+        dependsOn(mc262Plus)
+        fabric {
+            loaderVersion(rootProject.fabric_loader_version)
+            fabricApi(rootProject.fabric_api_version)
+        }
+        neoforge {
+            loaderVersion(rootProject.neoforge_version)
+        }
+    }
+
+    version(rootProject.minecraft_version_26_2) {
+        dependsOn(pre263, mc262Plus)
+        fabric {
+            loaderVersion(rootProject.fabric_loader_version)
+            fabricApi(rootProject.fabric_api_version_26_2)
+        }
+        neoforge {
+            loaderVersion(rootProject.neoforge_version_26_2)
+        }
+    }
+
+    version(rootProject.minecraft_version_26_1) {
+        dependsOn(pre263)
+        fabric {
+            loaderVersion(rootProject.fabric_loader_version)
+            fabricApi(rootProject.fabric_api_version_26_1)
+        }
+        neoforge {
+            loaderVersion(rootProject.neoforge_version_26_1)
+        }
+    }
+
+    combine("merged") {
+        fromAllTargets()
+        bundle(configurations.shadowBundle)
+        archiveBaseName = "${rootProject.archives_base_name}Merged"
+
+        fabricDepends(
+                minecraft: ">=${rootProject.minecraft_version_26_1}",
+                fabricloader: ">=${rootProject.fabric_loader_version}"
+        )
+        neoforgeDepends(
+                minecraft: "[${rootProject.minecraft_version_26_1},)",
+                neoforge: "[${rootProject.neoforge_version_26_1},)"
+        )
     }
 }
 
-shadowJar {
-    configurations = [project.configurations.shadow]
-
-    from(tasks.named("remapFabricJar").map { zipTree(it.archiveFile) })
-    from(tasks.named("remapNeoforgeJar").map { zipTree(it.archiveFile) })
-
-    archiveBaseName.set("${rootProject.archives_base_name}Merged")
-    archiveClassifier.set null
-
-    // Services
-    filesMatching('META-INF/services/**') {
-        duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-    mergeServiceFiles()
-
-    // Fix fabric jij
-    exclude 'META-INF/jarjar/*.jar'
-    filesMatching('META-INF/jarjar/metadata.json') {
-        filter { it.replace('META-INF/jarjar/', 'META-INF/jars/') }
-    }
-}
-
-shadow {
-    addShadowVariantIntoJavaComponent = false
-}
-
-[sourceSets.fabric, sourceSets.neoforge].each { ss ->
-    tasks.register("${ss.name}SourcesJar", Jar) {
-        from sourceSets.main.allSource
-        from ss.allSource
-
-        archiveBaseName.set("${rootProject.archives_base_name}${StringUtils.capitalize(ss.name)}")
-        archiveClassifier.set "sources"
+if (!rootProject.version.toString().contains("dev") && !project.gradle.startParameter.taskNames.any { it.contains("Client") }) {
+    tasks.withType(ProcessResources).configureEach {
+        exclude("assets/player_animation_library/player_animations/*")
     }
 }
 
 publishing {
     publications {
-        mavenMain(MavenPublication) {
-            artifactId = "PlayerAnimationLibCommon"
-
+        register("minecraft", MavenPublication) {
+            from components.java
             pom {
-                configurePom(it, artifactId)
-            }
-
-            artifact(jar) {
-                classifier = null
-            }
-            artifact sourcesJar
-
-            pom.withXml {
-                def deps = asNode().appendNode("dependencies")
-
-                appendDependenciesFromConfig(deps, configurations.api)
-            }
-        }
-        mavenFabric(MavenPublication) {
-            artifactId = "PlayerAnimationLibFabric"
-
-            pom {
-                configurePom(it, artifactId)
-            }
-
-            artifact(tasks.named("remapFabricJar")) {
-                classifier = null
-            }
-            artifact fabricSourcesJar
-
-            pom.withXml {
-                def deps = asNode().appendNode("dependencies")
-
-                // Adds fabric api to deps
-                appendDependenciesFromConfig(deps, configurations.fabricImplementation)
-
-                appendDependenciesFromConfig(deps, configurations.api)
-            }
-        }
-        mavenNeo(MavenPublication) {
-            artifactId = "PlayerAnimationLibNeo"
-
-            pom {
-                configurePom(it, artifactId)
-            }
-
-            artifact(tasks.named("remapNeoforgeJar")) {
-                classifier = null
-            }
-            artifact neoforgeSourcesJar
-
-            pom.withXml {
-                def deps = asNode().appendNode("dependencies")
-
-                appendDependenciesFromConfig(deps, configurations.api)
+                configurePom(it, "PlayerAnimationLib")
             }
         }
     }
-}
-
-def appendDependenciesFromConfig(deps, config) {
-    config.dependencies.each {
-        def artifactId = it instanceof ProjectDependency ? project(it.path).base.archivesName.get() : it.name
-        appendDependency(deps, it.group, artifactId, it.version)
-    }
-}
-
-static def appendDependency(deps, groupId, artifactId, version) {
-    def d = deps.appendNode("dependency")
-    d.appendNode("groupId", groupId)
-    d.appendNode("artifactId", artifactId)
-    d.appendNode("version", version)
-    d.appendNode("scope", "compile")
 }

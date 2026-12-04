@@ -1,28 +1,4 @@
-/*
- * MIT License
- *
- * Copyright (c) 2022 KosmX
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
-
-package com.zigythebird.playeranim.mixin;
+package com.zigythebird.playeranim.mixin.v26_3;
 
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
@@ -44,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
-public class ItemInHandLayerMixin {
+public class ItemInHandLayer263Mixin {
     @Unique
     private final PlayerAnimBone playerAnimLib$rightItem = new PlayerAnimBone("right_item");
     @Unique
@@ -56,26 +32,20 @@ public class ItemInHandLayerMixin {
             AvatarAnimManager anim = state.playerAnimLib$getAnimManager();
             active.set(true);
 
-            PlayerAnimBone bone;
-
-            if (arm == HumanoidArm.LEFT) bone = playerAnimLib$leftItem;
-            else bone = playerAnimLib$rightItem;
-
+            PlayerAnimBone bone = arm == HumanoidArm.LEFT ? playerAnimLib$leftItem : playerAnimLib$rightItem;
             bone.setToInitialPose();
             anim.get3DTransform(bone);
 
-            matrices.translate(bone.position.x/16, -bone.position.y/16, bone.position.z/16);
+            matrices.translate(bone.position.x / 16, -bone.position.y / 16, bone.position.z / 16);
+        } else {
+            active.set(false);
         }
-        else active.set(false);
     }
 
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
     private void changeItemRotationAndScale(ArmedEntityRenderState renderState, ItemStackRenderState itemStackRenderState, ItemStack itemStack, HumanoidArm arm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, CallbackInfo ci, @Share("pal_active") LocalBooleanRef active) {
         if (active.get()) {
-            PlayerAnimBone bone;
-
-            if (arm == HumanoidArm.LEFT) bone = playerAnimLib$leftItem;
-            else bone = playerAnimLib$rightItem;
+            PlayerAnimBone bone = arm == HumanoidArm.LEFT ? playerAnimLib$leftItem : playerAnimLib$rightItem;
 
             if (bone.rotation.y != 0) poseStack.rotate(Axis.ZP, -bone.rotation.y);
             if (bone.rotation.z != 0) poseStack.rotate(Axis.YP, -bone.rotation.z);

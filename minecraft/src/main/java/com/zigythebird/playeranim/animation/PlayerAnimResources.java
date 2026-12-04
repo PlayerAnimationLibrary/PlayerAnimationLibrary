@@ -1,5 +1,7 @@
 package com.zigythebird.playeranim.animation;
 
+import com.zigythebird.playeranim.PalVersionCompat;
+
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
 import com.zigythebird.playeranimcore.PlayerAnimLib;
@@ -85,7 +87,7 @@ public class PlayerAnimResources implements ResourceManagerReloadListener {
 	public void onResourceManagerReload(ResourceManager manager) {
 		ANIMATIONS.clear();
 
-		for (var resource : manager.listResources("player_animations", resourceLocation -> resourceLocation.getPath().endsWith(".json")).entrySet()) {
+		for (var resource : PalVersionCompat.INSTANCE.listResources(manager, "player_animations", resourceLocation -> resourceLocation.getPath().endsWith(".json")).entrySet()) {
 			String namespace = resource.getKey().getNamespace();
 			try (InputStream is = resource.getValue().open()) {
 				for (var entry : UniversalAnimLoader.loadAnimations(is).entrySet()) {

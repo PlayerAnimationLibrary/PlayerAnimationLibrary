@@ -16,19 +16,21 @@ displayURL = "https://docs.zigythebird.com/pal/intro"
 logoFile = "icon.png"
 iconFile = "icon.png"
 
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
 [[dependencies.player_animation_library]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3.0.1-beta,)"
+versionRange = "[26.1.0.19-beta,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.player_animation_library]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[${minecraft_version},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[mixins]]
-config = "player_animation_library.mixins.json"
+${graft_neoforge_mixins}

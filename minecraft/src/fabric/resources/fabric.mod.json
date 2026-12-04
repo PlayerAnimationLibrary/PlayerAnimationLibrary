@@ -21,12 +21,10 @@
       "com.zigythebird.playeranim.fabric.PlayerAnimLibModFabric"
     ]
   },
-  "mixins": [
-    "player_animation_library.mixins.json"
-  ],
+  "mixins": ${graft_fabric_mixins},
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": ">=26.3",
+    "minecraft": ">=${minecraft_version}",
     "fabric-resource-loader-v1": "*",
     "fabric-command-api-v2": "*"
   },

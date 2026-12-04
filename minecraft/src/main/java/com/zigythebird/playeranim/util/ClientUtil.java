@@ -1,6 +1,7 @@
 package com.zigythebird.playeranim.util;
 
 import com.google.j2objc.annotations.J2ObjCIncompatible;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.accessors.IAnimatedAvatar;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import net.minecraft.client.Camera;
@@ -31,7 +32,7 @@ public final class ClientUtil {
 
 	@ApiStatus.Internal
 	public static boolean shouldBeFirstPersonPass() {
-		return shouldBeFirstPersonPass(Minecraft.getInstance().gameRenderer.mainCamera());
+		return shouldBeFirstPersonPass(PalVersionCompat.INSTANCE.getMainCamera());
 	}
 
 	@ApiStatus.Internal
