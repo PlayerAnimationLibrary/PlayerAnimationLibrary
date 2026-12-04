@@ -11,6 +11,7 @@ import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import com.zigythebird.playeranimtests.framework.TestImages;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -23,14 +24,20 @@ import org.redlance.smalt.image.jxl.JxlDecoder;
 import org.redlance.smalt.image.jxl.JxlEncoder;
 import org.redlance.smalt.image.jxl.JxlEncoderOptions;
 import org.redlance.smalt.io.MediaSource;
+import org.redlance.smalt.io.StreamSourceOptions;
 
+import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
+import java.util.stream.Stream;
 
 public class CustomModelBinaryTest {
 
@@ -134,6 +141,16 @@ public class CustomModelBinaryTest {
         VarIntUtils.writeVarInt(buf, file.length);
         buf.writeBytes(file);
         return buf;
+    }
+
+    /**
+     * The same bone in a heap buffer and in a pooled direct one, as the game hands packets.
+     */
+    private static ByteBuf[] receivedTextures(byte[] file, boolean jxl) {
+        ByteBuf heap = receivedTexture(file, jxl);
+        ByteBuf direct = PooledByteBufAllocator.DEFAULT.directBuffer(heap.readableBytes());
+        direct.writeBytes(heap, heap.readerIndex(), heap.readableBytes());
+        return new ByteBuf[]{heap, direct};
     }
 
     // ── Tests ──
@@ -652,22 +669,83 @@ public class CustomModelBinaryTest {
     }
 
     @Test
-    @DisplayName("A received texture is forwarded as the file it came in, PNG or JPEG XL")
+    @DisplayName("A received texture is forwarded as the file it came in, PNG or JPEG XL, every time and after its packet is gone")
     void forwardsReceivedFile() {
         int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
         byte[] png = TestImages.png(2, 2, pixels);
         byte[] jxl = TestImages.jxl(2, 2, pixels);
-        for (ByteBuf received : new ByteBuf[]{receivedTexture(png, false), receivedTexture(jxl, true)}) {
+        ByteBuf[] packets = Stream.of(receivedTextures(png, false), receivedTextures(jxl, true)).flatMap(Arrays::stream).toArray(ByteBuf[]::new);
+        for (ByteBuf received : packets) {
             ByteBuf packet = received.copy();
             CustomModelBone bone = NetworkUtils.readCustomBone(received, 7, NetworkUtils.MAX_TEXTURE_PIXELS);
+            Assertions.assertFalse(received.isReadable(), "the texture should be read to its end");
+            received.setZero(0, received.capacity());
             received.release();
+            Assertions.assertFalse(bone.texture().network().bytes().release(), "the file should not be released by one who holds it");
 
-            ByteBuf forwarded = Unpooled.buffer();
-            NetworkUtils.writeCustomBone(forwarded, bone, 7);
-            Assertions.assertEquals(packet, forwarded, "the bone should be forwarded byte for byte");
+            for (int send = 0; send < 2; send++) {
+                ByteBuf forwarded = Unpooled.buffer();
+                NetworkUtils.writeCustomBone(forwarded, bone, 7);
+                Assertions.assertEquals(packet, forwarded, "the bone should be forwarded byte for byte");
+                forwarded.release();
+            }
             packet.release();
-            forwarded.release();
         }
+    }
+
+    @Test
+    @DisplayName("A file decodes where a heap or direct buffer holds it, from its position to its limit, which are left unchanged")
+    void decodesBuffer() {
+        int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
+        for (byte[] file : new byte[][]{TestImages.png(2, 2, pixels), TestImages.jxl(2, 2, pixels)}) {
+            AnimationImage expected = TestImages.image(2, 2, pixels);
+            for (ByteBuffer buffer : new ByteBuffer[]{ByteBuffer.allocate(file.length + 5), ByteBuffer.allocateDirect(file.length + 5)}) {
+                buffer.position(3).put(file).flip().position(3);
+                Assertions.assertEquals(expected, AnimationImage.decode(buffer, Long.MAX_VALUE));
+                Assertions.assertEquals(3, buffer.position(), "position");
+                Assertions.assertEquals(3 + file.length, buffer.limit(), "limit");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("An image read from a stream, PNG or JPEG XL, equals the one decoded in memory, and the stream is left open")
+    void decodesStream() {
+        Random random = new Random(7);
+        int[] pixels = new int[256 * 256];
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = random.nextInt();
+        }
+        // Noise, so that each file spans several of the chunks a stream is read in
+        for (byte[] file : new byte[][]{TestImages.png(256, 256, pixels), TestImages.jxl(256, 256, pixels)}) {
+            boolean[] closed = {false};
+            InputStream stream = new FilterInputStream(new ByteArrayInputStream(file)) {
+                @Override
+                public void close() throws IOException {
+                    closed[0] = true;
+                    super.close();
+                }
+            };
+            AnimationImage image = AnimationImage.decode(stream, NetworkUtils.MAX_TEXTURE_PIXELS);
+            Assertions.assertEquals(AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS), image);
+            Assertions.assertFalse(closed[0], "the stream belongs to the caller");
+        }
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> AnimationImage.decode(new ByteArrayInputStream(new byte[]{1, 2, 3}), NetworkUtils.MAX_TEXTURE_PIXELS));
+    }
+
+    @Test
+    @DisplayName("A JPEG XL file larger than the memory a stream source keeps decodes from a stream as from memory")
+    void decodesLargeJxlStream() {
+        Random random = new Random(7);
+        int[] pixels = new int[2048 * 2048];
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = random.nextInt();
+        }
+        byte[] file = JxlEncoder.encode(TestImages.picture(2048, 2048, pixels), JxlEncoderOptions.lossless().toBuilder().effort(1).build());
+        Assertions.assertTrue(file.length > StreamSourceOptions.DEFAULT_MEMORY_BUDGET, "the noise should not compress below the budget");
+        Assertions.assertEquals(AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS),
+                AnimationImage.decode(new ByteArrayInputStream(file), NetworkUtils.MAX_TEXTURE_PIXELS));
     }
 
     @Test
@@ -737,16 +815,16 @@ public class CustomModelBinaryTest {
     @DisplayName("A texture loaded from a file, PNG or JPEG XL, is sent as JPEG XL encoded once from its pixels")
     void sendsLoadedTextureAsJxl() {
         int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
-        byte[] boxed = TestImages.jxlInContainer(2, 2, pixels);
-        for (AnimationImage texture : new AnimationImage[]{TestImages.image(2, 2, pixels), AnimationImage.decode(boxed, Long.MAX_VALUE)}) {
+        for (byte[] file : new byte[][]{TestImages.png(2, 2, pixels), TestImages.jxlInContainer(2, 2, pixels)}) {
+            AnimationImage texture = AnimationImage.decode(file, Long.MAX_VALUE);
             Assertions.assertTrue(texture.network().jxl());
-            Assertions.assertSame(texture.network().bytes(), texture.network().bytes(), "encoded once");
-            Assertions.assertNotSame(texture.file().bytes(), texture.network().bytes(), "encoded from the pixels");
+            Assertions.assertSame(texture.network(), texture.network(), "encoded once");
+            Assertions.assertNotEquals(Unpooled.wrappedBuffer(file), texture.network().bytes(), "encoded from the pixels");
 
             ByteBuf buf = Unpooled.buffer();
             NetworkUtils.writeCustomBone(buf, new CustomModelBone(new Vec3f(0, 0, 0), texture, null), 7);
             CustomModelBone read = NetworkUtils.readCustomBone(buf, 7, NetworkUtils.MAX_TEXTURE_PIXELS);
-            Assertions.assertTrue(read.texture().file().jxl());
+            Assertions.assertTrue(read.texture().network().jxl());
             assertSameTexture(texture, read.texture());
             buf.release();
         }

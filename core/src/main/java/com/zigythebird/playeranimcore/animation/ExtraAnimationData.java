@@ -10,6 +10,7 @@ import com.zigythebird.playeranimcore.network.NetworkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.ByteBuffer;
 import java.util.*;
 
 @ReflectionSupport(ReflectionSupport.Level.FULL)
@@ -46,25 +47,33 @@ public record ExtraAnimationData(Map<String, Object> data) {
         return data().containsKey(name);
     }
 
-    public byte @Nullable [] getBinary(String name) {
+    /**
+     * @return a read-only view of the value's bytes; for an image, of the file it is sent as
+     */
+    public @Nullable ByteBuffer getBinary(String name) {
         Object obj = getRaw(name);
-        if (obj == null) return null;
-        return convertToBytes(name, obj);
-    }
-
-    private byte @Nullable [] convertToBytes(String name, Object obj) {
-        if (obj instanceof AnimationImage image) {
-            return image.file().bytes();
-        }
-        if (obj instanceof String str) {
-            try {
-                put(name, obj = Base64.getDecoder().decode(str));
-            } catch (IllegalArgumentException e) {
+        switch (obj) {
+            case null -> {
                 return null;
             }
+            case AnimationImage image -> {
+                return image.network().bytes().nioBuffer();
+            }
+            case String str -> {
+                try {
+                    put(name, obj = Base64.getDecoder().decode(str));
+                } catch (IllegalArgumentException e) {
+                    return null;
+                }
+            }
+            default -> {}
         }
+
         if (obj instanceof byte[] bytes) {
-            return bytes;
+            put(name, obj = ByteBuffer.wrap(bytes).asReadOnlyBuffer());
+        }
+        if (obj instanceof ByteBuffer buffer) {
+            return buffer.asReadOnlyBuffer();
         }
         return null;
     }
@@ -76,18 +85,14 @@ public record ExtraAnimationData(Map<String, Object> data) {
      * @throws org.redlance.smalt.MediaException if it is not a valid image of its format, or too large
      */
     public @Nullable AnimationImage getImage(String name) {
-        Object obj = getRaw(name);
-        if (obj == null) return null;
-
-        if (obj instanceof AnimationImage image) {
-            return image;
-        } else {
-            byte[] data = convertToBytes(name, obj);
-            if (data == null) return null;
-            AnimationImage image = AnimationImage.decode(data, NetworkUtils.MAX_TEXTURE_PIXELS);
-            put(name, image);
+        if (getRaw(name) instanceof AnimationImage image) {
             return image;
         }
+        ByteBuffer file = getBinary(name);
+        if (file == null) return null;
+        AnimationImage image = AnimationImage.decode(file, NetworkUtils.MAX_TEXTURE_PIXELS);
+        put(name, image);
+        return image;
     }
 
     public Object getRaw(String name) {

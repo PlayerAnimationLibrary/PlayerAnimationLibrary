@@ -1,6 +1,8 @@
 package com.zigythebird.playeranimcore.animation;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufOutputStream;
+import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.Nullable;
 import org.redlance.smalt.MediaException;
 import org.redlance.smalt.MediaLimits;
@@ -13,8 +15,11 @@ import org.redlance.smalt.image.jxl.JxlDecoder;
 import org.redlance.smalt.image.jxl.JxlEncoder;
 import org.redlance.smalt.image.jxl.JxlEncoderOptions;
 import org.redlance.smalt.image.png.PngDecoder;
+import org.redlance.smalt.io.MediaSink;
 import org.redlance.smalt.io.MediaSource;
+import org.redlance.smalt.io.StreamSourceOptions;
 
+import java.io.InputStream;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 
@@ -29,37 +34,43 @@ public final class AnimationImage {
     private final int height;
     private final boolean alpha;
     private final ByteBuffer pixels;
-    private final Encoded file;
     /**
-     * Encoded on the first send for an image decoded from a file.
+     * The file a received image came in, or the pixels of an image decoded from a file, encoded on the first send.
      */
     private volatile @Nullable Encoded network;
 
     /**
-     * @param bytes the file; must not be modified
+     * A PNG or JPEG XL file, kept in a buffer that cannot be changed or released through this record.
+     *
+     * @param bytes the file, from its reader index to its writer index
      * @param jxl whether it is JPEG XL rather than PNG
      */
-    public record Encoded(byte[] bytes, boolean jxl) {
+    public record Encoded(ByteBuf bytes, boolean jxl) {
+        public Encoded {
+            bytes = Unpooled.unreleasableBuffer(bytes.duplicate().asReadOnly());
+        }
+
+        /**
+         * @return a read-only view of the file, with indices of its own, which {@link ByteBuf#release()} leaves alone
+         */
+        @Override
+        public ByteBuf bytes() {
+            return this.bytes.duplicate();
+        }
     }
 
-    private AnimationImage(byte[] file, boolean jxl, long maxPixels, boolean received) {
-        // A received file is one frame of the size of its image, so only a file that was not received needs jxlLimits
+    private AnimationImage(MediaSource file, boolean jxl, MediaLimits limits, boolean received) {
         ImageDecoderOptions options = ImageDecoderOptions.builder()
-                .limits(jxl && !received ? jxlLimits(file, maxPixels) : limits(maxPixels).build())
+                .limits(limits)
                 .exact(received)
                 .boundedWork(received)
                 .build();
         Allocation target = new Allocation();
-        DecodedPixels decoded;
-        try (MediaSource source = MediaSource.of(file)) {
-            decoded = jxl ? JxlDecoder.decodeInto(source, options, target) : PngDecoder.decodeInto(source, options, target);
-        }
+        DecodedPixels decoded = jxl ? JxlDecoder.decodeInto(file, options, target) : PngDecoder.decodeInto(file, options, target);
         this.width = decoded.width();
         this.height = decoded.height();
         this.alpha = decoded.hasAlpha();
         this.pixels = target.pixels;
-        this.file = new Encoded(file, jxl);
-        this.network = received ? this.file : null;
     }
 
     private static MediaLimits.Builder limits(long maxPixels) {
@@ -74,11 +85,8 @@ public final class AnimationImage {
      * frames that are not displayed are decoded too: every frame is held to the size of the image, and their number
      * to what one displayed frame allows.
      */
-    private static MediaLimits jxlLimits(byte[] file, long maxPixels) {
-        ImageInfo info;
-        try (MediaSource source = MediaSource.of(file)) {
-            info = JxlDecoder.probe(source);
-        }
+    private static MediaLimits jxlLimits(MediaSource file, long maxPixels) {
+        ImageInfo info = JxlDecoder.probe(file);
         long pixels = (long) info.width() * info.height();
         if (pixels > maxPixels) {
             throw new MediaException.LimitExceeded("Image of " + info.width() + "x" + info.height() + " is over the " + maxPixels + " pixels allowed");
@@ -87,10 +95,43 @@ public final class AnimationImage {
     }
 
     /**
-     * Reads an image that a packet carries in its next {@code length} bytes, decoding it on the calling thread.
-     * The image keeps a copy of them, to be sent as they came, so they must hold nothing but the image, as
-     * {@link ImageDecoderOptions#exact()} describes, and a JPEG XL image must be coded the way {@link #network()}
-     * codes one, lossless, as {@link ImageDecoderOptions#boundedWork()} describes.
+     * Decodes a PNG or JPEG XL file that was not received, told apart by its signature. A JPEG XL file is read by
+     * {@link #jxlLimits} before the decoder reads it, so both read it in memory: where the source holds it, or where
+     * it is read into once.
+     */
+    private static AnimationImage decode(MediaSource file, long maxPixels) {
+        MediaLimits limits = limits(maxPixels).build();
+        if (!isJxl(file)) {
+            return new AnimationImage(file, false, limits, false);
+        }
+        try (MediaSource memory = MediaSource.of(file.readAll(limits, true))) {
+            return new AnimationImage(memory, true, jxlLimits(memory, maxPixels), false);
+        }
+    }
+
+    /**
+     * Tells a PNG file from a JPEG XL one by its signature, read through the source as the decoders read it.
+     *
+     * @throws IllegalArgumentException if the file is neither
+     */
+    private static boolean isJxl(MediaSource file) {
+        byte[] header = new byte[ImageFormat.DETECTION_LENGTH];
+        int length = 0;
+        for (int read; length < header.length && (read = file.read(length, header, length, header.length - length)) > 0; ) {
+            length += read;
+        }
+        ImageFormat format = ImageFormat.detect(header, length).orElse(null);
+        if (format != ImageFormat.PNG && format != ImageFormat.JXL) {
+            throw new IllegalArgumentException("Not a PNG or JPEG XL image");
+        }
+        return format == ImageFormat.JXL;
+    }
+
+    /**
+     * Reads an image that a packet carries in its next {@code length} bytes, decoding it where the packet holds it,
+     * on the calling thread. The image keeps a copy of them, to be sent as they came, so they must hold nothing but
+     * the image, as {@link ImageDecoderOptions#exact()} describes, and a JPEG XL image must be coded the way
+     * {@link #network()} codes one, lossless, as {@link ImageDecoderOptions#boundedWork()} describes.
      *
      * @param maxPixels the most pixels the image may have
      * @throws MediaException.LimitExceeded if the image has more pixels
@@ -98,13 +139,19 @@ public final class AnimationImage {
      * @throws MediaException if the file is not a valid image of its format
      */
     public static AnimationImage read(ByteBuf buf, int length, boolean jxl, long maxPixels) {
-        byte[] file = new byte[length];
-        buf.readBytes(file);
-        return new AnimationImage(file, jxl, maxPixels, true);
+        ByteBuf file = buf.readSlice(length);
+        AnimationImage image;
+        // A received file is one frame of the size of its image, so it needs no jxlLimits
+        try (MediaSource source = MediaSource.of(file.nioBuffer())) {
+            image = new AnimationImage(source, jxl, limits(maxPixels).build(), true);
+        }
+        image.network = new Encoded(Unpooled.copiedBuffer(file), jxl);
+        return image;
     }
 
     /**
-     * Decodes a PNG or JPEG XL file, told apart by its signature. The array is kept, not copied.
+     * Decodes a PNG or JPEG XL file, told apart by its signature, where the array holds it. Nothing of the array is
+     * kept.
      *
      * @param maxPixels the most pixels the image may have
      * @throws IllegalArgumentException if the file is neither
@@ -112,11 +159,43 @@ public final class AnimationImage {
      * @throws MediaException if the file is not a valid image of its format
      */
     public static AnimationImage decode(byte[] file, long maxPixels) {
-        ImageFormat format = ImageFormat.detect(file, file.length).orElse(null);
-        if (format != ImageFormat.PNG && format != ImageFormat.JXL) {
-            throw new IllegalArgumentException("Not a PNG or JPEG XL image");
+        try (MediaSource source = MediaSource.of(file)) {
+            return decode(source, maxPixels);
         }
-        return new AnimationImage(file, format == ImageFormat.JXL, maxPixels, false);
+    }
+
+    /**
+     * Decodes a PNG or JPEG XL file, told apart by its signature, where the buffer holds it: from its position to its
+     * limit, which are left unchanged. Nothing of the buffer is kept.
+     *
+     * @param maxPixels the most pixels the image may have
+     * @throws IllegalArgumentException if the file is neither
+     * @throws MediaException.LimitExceeded if the image has more pixels
+     * @throws MediaException if the file is not a valid image of its format
+     */
+    public static AnimationImage decode(ByteBuffer file, long maxPixels) {
+        try (MediaSource source = MediaSource.of(file)) {
+            return decode(source, maxPixels);
+        }
+    }
+
+    /**
+     * Decodes a PNG or JPEG XL file, told apart by its signature, from a stream read once, front to back: a PNG file
+     * as the decoder needs it, a JPEG XL file, which is decoded from memory, into memory. The stream must hold nothing
+     * after the file, since a JPEG XL file is read to the end of the stream and a PNG file may be read past its own.
+     * Nothing of the stream is kept, and it is not closed.
+     *
+     * @param maxPixels the most pixels the image may have
+     * @throws IllegalArgumentException if the file is neither
+     * @throws MediaException.LimitExceeded if the image has more pixels, or the file more bytes than
+     * {@link MediaLimits#maxBytes()} allows
+     * @throws MediaException.Io if reading the stream fails
+     * @throws MediaException if the file is not a valid image of its format
+     */
+    public static AnimationImage decode(InputStream stream, long maxPixels) {
+        try (MediaSource source = MediaSource.of(stream, -1, StreamSourceOptions.memoryOnly())) {
+            return decode(source, maxPixels);
+        }
     }
 
     public int width() {
@@ -135,13 +214,6 @@ public final class AnimationImage {
     }
 
     /**
-     * @return the file the image was read from
-     */
-    public Encoded file() {
-        return this.file;
-    }
-
-    /**
      * An image decoded from a file is sent as JPEG XL encoded from its pixels on the first call, whatever the file
      * held besides them; a received one is sent as it came.
      *
@@ -153,7 +225,10 @@ public final class AnimationImage {
             synchronized (this) {
                 network = this.network;
                 if (network == null) {
-                    byte[] encoded = JxlEncoder.encode(MemorySegment.ofBuffer(this.pixels), this.width, this.height, this.alpha, NETWORK_ENCODING);
+                    ByteBuf encoded = Unpooled.buffer();
+                    try (MediaSink sink = MediaSink.of(new ByteBufOutputStream(encoded))) {
+                        JxlEncoder.encode(MemorySegment.ofBuffer(this.pixels), this.width, this.height, this.alpha, NETWORK_ENCODING, sink);
+                    }
                     this.network = network = new Encoded(encoded, true);
                 }
             }

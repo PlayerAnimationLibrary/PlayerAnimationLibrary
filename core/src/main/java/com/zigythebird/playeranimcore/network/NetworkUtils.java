@@ -112,8 +112,9 @@ public class NetworkUtils {
             VarIntUtils.writeVarInt(buf, boneFlags);
 
             if (texture != null) {
-                VarIntUtils.writeVarInt(buf, texture.bytes().length);
-                buf.writeBytes(texture.bytes());
+                ByteBuf file = texture.bytes();
+                VarIntUtils.writeVarInt(buf, file.readableBytes());
+                buf.writeBytes(file);
             }
 
             if (bone.elements() != null) {

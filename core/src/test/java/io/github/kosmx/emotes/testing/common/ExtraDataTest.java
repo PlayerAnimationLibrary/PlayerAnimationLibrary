@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.redlance.smalt.MediaException;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -35,7 +36,7 @@ public class ExtraDataTest {
     }
 
     @Test
-    @DisplayName("Icons decode from PNG and JPEG XL once, and give back the file they were read from")
+    @DisplayName("Icons decode from PNG and JPEG XL once, and give back the file they are sent as")
     public void icons() {
         int[] pixels = {0xFF112233, 0x80445566};
         byte[] png = TestImages.png(2, 1, pixels);
@@ -43,12 +44,12 @@ public class ExtraDataTest {
         ExtraAnimationData data = new ExtraAnimationData();
         data.put("png", Base64.getEncoder().encodeToString(png));
         data.put("jxl", Base64.getEncoder().encodeToString(jxl));
+        Assertions.assertEquals(ByteBuffer.allocate(png.length).put(png).flip(), data.getBinary("png"), "the file, before it is decoded");
 
         AnimationImage fromPng = data.getImage("png");
         Assertions.assertEquals(fromPng, data.getImage("jxl"), "both files hold the same pixels");
         Assertions.assertSame(fromPng, data.getImage("png"), "the image is decoded once");
-        Assertions.assertArrayEquals(png, data.getBinary("png"));
-        Assertions.assertArrayEquals(jxl, data.getBinary("jxl"));
+        Assertions.assertEquals(fromPng.network().bytes().nioBuffer(), data.getBinary("png"), "the file the image is sent as");
     }
 
     @Test
