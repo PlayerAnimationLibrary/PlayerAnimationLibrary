@@ -13,7 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ItemModelGenerator.class)
 public class ItemModelGeneratorMixin {
     @WrapOperation(
-            method = "bake",
+            method = {
+                    "bake",
+
+                    // Neoforge
+                    "Lnet/minecraft/client/resources/model/cuboid/ItemModelGenerator;bake(Lnet/minecraft/client/resources/model/sprite/TextureSlots;Lnet/minecraft/client/resources/model/ModelBaker;Lnet/minecraft/client/renderer/block/dispatch/ModelState;Lnet/minecraft/client/resources/model/ModelDebugName;Lnet/minecraft/util/context/ContextMap;)Lnet/minecraft/client/resources/model/geometry/QuadCollection;"
+            },
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/resources/model/sprite/MaterialBaker;get(Lnet/minecraft/client/resources/model/sprite/Material;Lnet/minecraft/client/resources/model/ModelDebugName;)Lnet/minecraft/client/resources/model/sprite/Material$Baked;"
