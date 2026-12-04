@@ -7,6 +7,7 @@ import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.AnimationStack;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import com.zigythebird.playeranimtests.framework.TestAnimationController;
 import com.zigythebird.playeranimtests.framework.TestImages;
@@ -82,6 +83,58 @@ public class CustomBonePoseTest {
         stack.collectModels((owner, bone) -> yaws.put(owner, owner.get3DTransform(bone.getName()).rotation.y));
         Assertions.assertEquals(Math.toRadians(15), yaws.get(lower), 1e-4, "the lower layer's bone should keep its own pose");
         Assertions.assertEquals(Math.toRadians(30), yaws.get(upper), 1e-4, "the upper layer's bone should keep its own pose");
+    }
+
+    @Test
+    @DisplayName("Off-axis pivots and multi-axis rotation, translation, and scale preserve parent order")
+    public void nonCollinearMultiAxisHierarchy() {
+        String json = """
+                {
+                  "model": {
+                    "p1": {"pivot": [0, 28, 0]},
+                    "d": {"pivot": [0, 32, 0], "parent": "minecraft:block/stone"}
+                  },
+                  "parents": {"p1": "head", "d": "p1"},
+                  "animations": {"multi_axis": {
+                    "loop": true,
+                    "bones": {
+                      "head": {"rotation": {"0.0": [0, 45, 0]}},
+                      "p1": {
+                        "position": {"0.0": [2, 0, 0]},
+                        "rotation": {"0.0": [90, 0, 0]},
+                        "scale": {"0.0": [2, 2, 2]}
+                      },
+                      "d": {
+                        "rotation": {"0.0": [0, 90, 0]}
+                      }
+                    }
+                  }}
+                }
+                """;
+        Animation loaded = UniversalAnimLoader.loadAnimations(JsonParser.parseString(json).getAsJsonObject()).get("multi_axis");
+        TestAnimationController controller = TestAnimationController.looping(loaded);
+        controller.setupAnim(new AnimationData(0, 0, false));
+
+        // d is drawn with baseParent=head: it takes p1's local transform (not head's 45° yaw).
+        // p1 pivots at [0,28,0], translates (+2,0,0), rotates +90° around X, scales x2:
+        // d's offset from p1 is (0, +4, 0) -> scaled (0, +8, 0) -> rotated +90° about X -> (0, 0, +8) in JOML,
+        // minus d's rest offset (0, +4, 0), with MatrixUtil negating Z -> (+2, -4, -8).
+        PlayerAnimBone d = controller.get3DTransform("d");
+        Assertions.assertEquals(2.0f, d.position.x, 1e-3f, "d.position.x");
+        Assertions.assertEquals(-4.0f, d.position.y, 1e-3f, "d.position.y");
+        Assertions.assertEquals(-8.0f, d.position.z, 1e-3f, "d.position.z");
+        Assertions.assertEquals(2.0f, d.scale.x, 1e-3f, "d.scale.x");
+        Assertions.assertEquals(2.0f, d.scale.y, 1e-3f, "d.scale.y");
+        Assertions.assertEquals(2.0f, d.scale.z, 1e-3f, "d.scale.z");
+        // Non-commutative composition R_x(90°) * R_y(90°) differs from R_y(90°) * R_x(90°):
+        // in ZYX Euler decomposition, R_x(90°)*R_y(90°) has roll=90°, pitch=0°, yaw=90° (or equivalent),
+        // whereas reversed order would rotate pitch instead. Verify exact composed rotation on a test vector (1, 0, 0).
+        org.joml.Matrix4f composed = new org.joml.Matrix4f().rotationZYX(d.rotation.z, d.rotation.y, d.rotation.x);
+        org.joml.Vector3f v = composed.transformDirection(new org.joml.Vector3f(1, 0, 0));
+        // R_y(90°) sends (1,0,0) -> (0,0,-1); then R_x(90°) sends (0,0,-1) -> (0,1,0)
+        Assertions.assertEquals(0.0f, v.x, 1e-3f, "composed rotation x");
+        Assertions.assertEquals(1.0f, v.y, 1e-3f, "composed rotation y");
+        Assertions.assertEquals(0.0f, v.z, 1e-3f, "composed rotation z");
     }
 
     private static TestAnimationController play(String model, String parents) {

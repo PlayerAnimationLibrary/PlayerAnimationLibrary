@@ -59,8 +59,8 @@ public class QueryBinding<T> extends MutableObjectBinding implements ExecutionCo
         public @Nullable Value evaluate(@NotNull ExecutionContext<T> context, @NotNull Arguments arguments) {
             try {
                 return this.delegate.evaluate(context, arguments);
-            } catch (Throwable th) {
-                PlayerAnimLib.LOGGER.warn("Failed to evaluate function property '{}'", this.name, th);
+            } catch (Exception ex) {
+                PlayerAnimLib.LOGGER.warn("Failed to evaluate function property '{}'", this.name, ex);
                 return Value.nil();
             }
         }

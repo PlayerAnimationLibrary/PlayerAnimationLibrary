@@ -84,7 +84,13 @@ class CustomModelUtils {
 
         if (hasFrom) element.add("from", readJsonVec3f(buf));
         if (hasTo) element.add("to", readJsonVec3f(buf));
-        if (hasShadeDirectionOverride) element.addProperty("shade_direction_override", DIRECTION_NAMES[VarIntUtils.readVarInt(buf)]);
+        if (hasShadeDirectionOverride) {
+            int dir = VarIntUtils.readVarInt(buf);
+            if (dir < 0 || dir >= DIRECTION_NAMES.length) {
+                throw new IllegalArgumentException("Invalid shade direction index: " + dir);
+            }
+            element.addProperty("shade_direction_override", DIRECTION_NAMES[dir]);
+        }
         if (lightEmission != 0) element.addProperty("light_emission", lightEmission);
 
         int facesBitmask = VarIntUtils.readVarInt(buf);
@@ -156,7 +162,7 @@ class CustomModelUtils {
         JsonObject face = new JsonObject();
 
         // Unlike ProtocolUtils.readString, keeps "", which Minecraft takes as a texture name
-        if (hasTexture) face.addProperty("texture", buf.readSlice(VarIntUtils.readVarInt(buf)).toString(StandardCharsets.UTF_8));
+        if (hasTexture) face.addProperty("texture", buf.readSlice(ProtocolUtils.readCount(buf)).toString(StandardCharsets.UTF_8));
         if (cullDir < 6) face.addProperty("cullface", DIRECTION_NAMES[cullDir]);
         if (hasTint) face.addProperty("tintindex", VarIntUtils.readVarInt(buf));
 
@@ -223,6 +229,9 @@ class CustomModelUtils {
             rotation.addProperty("z", z);
         } else {
             int axis = VarIntUtils.readVarInt(buf);
+            if (axis < 0 || axis >= AXIS_NAMES.length) {
+                throw new IllegalArgumentException("Invalid rotation axis index: " + axis);
+            }
             float angle = buf.readFloat();
             rotation.addProperty("axis", AXIS_NAMES[axis]);
             rotation.addProperty("angle", angle);

@@ -508,6 +508,39 @@ public class CustomModelBinaryTest {
         VarIntUtils.writeVarInt(keyframes, Integer.MAX_VALUE);
         Assertions.assertThrows(IndexOutOfBoundsException.class, () -> AnimationBinary.readKeyframeList(keyframes, false, false));
         keyframes.release();
+
+        // Out-of-range shade_direction_override index
+        for (int badDir : new int[]{-1, 6}) {
+            ByteBuf badShade = Unpooled.buffer();
+            VarIntUtils.writeVarInt(badShade, 8); // hasShadeDirectionOverride
+            VarIntUtils.writeVarInt(badShade, badDir);
+            Assertions.assertThrows(IllegalArgumentException.class, () -> CustomModelUtils.readBlockElement(badShade, 7));
+            badShade.release();
+        }
+
+        // Out-of-range rotation axis index
+        for (int badAxis : new int[]{-1, 3}) {
+            ByteBuf badRot = Unpooled.buffer();
+            VarIntUtils.writeVarInt(badRot, 4); // hasRotation
+            VarIntUtils.writeVarInt(badRot, 0); // facesBitmask = 0
+            badRot.writeFloat(0);
+            badRot.writeFloat(0);
+            badRot.writeFloat(0);
+            VarIntUtils.writeVarInt(badRot, 0); // single-axis rotation
+            VarIntUtils.writeVarInt(badRot, badAxis);
+            badRot.writeFloat(45f);
+            Assertions.assertThrows(IllegalArgumentException.class, () -> CustomModelUtils.readBlockElement(badRot, 7));
+            badRot.release();
+        }
+
+        // Crafted face texture length exceeding readable bytes
+        ByteBuf badFaceTex = Unpooled.buffer();
+        VarIntUtils.writeVarInt(badFaceTex, 0); // element flags
+        VarIntUtils.writeVarInt(badFaceTex, 1); // 1 face (down)
+        VarIntUtils.writeVarInt(badFaceTex, 1 | (7 << 3)); // hasTexture, no cull
+        VarIntUtils.writeVarInt(badFaceTex, Integer.MAX_VALUE);
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> CustomModelUtils.readBlockElement(badFaceTex, 7));
+        badFaceTex.release();
     }
 
     @Test
@@ -555,6 +588,26 @@ public class CustomModelBinaryTest {
         json.add("animations", new JsonObject());
 
         Assertions.assertThrows(JsonParseException.class, () -> UniversalAnimLoader.loadAnimations(json));
+
+        // Multiple individually valid bones whose combined pixels exceed MAX_TEXTURE_PIXELS
+        String halfPng = base64Png(2048, 1024, new int[2048 * 1024]);
+        String onePx = base64Png(1, 1, 0xFFFFFFFF);
+        JsonObject multiModel = new JsonObject();
+        for (String name : new String[]{"first", "second"}) {
+            JsonObject b = new JsonObject();
+            b.add("pivot", vec3(0, 0, 0));
+            b.addProperty("texture", halfPng);
+            multiModel.add(name, b);
+        }
+        JsonObject third = new JsonObject();
+        third.add("pivot", vec3(0, 0, 0));
+        third.addProperty("texture", onePx);
+        multiModel.add("third", third);
+
+        JsonObject multiJson = new JsonObject();
+        multiJson.add("model", multiModel);
+        multiJson.add("animations", new JsonObject());
+        Assertions.assertThrows(JsonParseException.class, () -> UniversalAnimLoader.loadAnimations(multiJson));
     }
 
     @Test

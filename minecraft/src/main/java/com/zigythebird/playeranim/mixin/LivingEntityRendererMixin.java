@@ -31,6 +31,7 @@ import com.zigythebird.playeranim.accessors.IAvatarAnimationState;
 import com.zigythebird.playeranim.animation.AvatarAnimManager;
 import com.zigythebird.playeranim.animation.cmm.MinecraftCustomBone;
 import com.zigythebird.playeranim.util.RenderUtil;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -44,6 +45,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -121,13 +123,34 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extend
         AvatarAnimManager animationPlayer = avatarRenderState.playerAnimLib$getAnimManager();
         if (animationPlayer == null || !animationPlayer.isActive()) return;
 
+        FirstPersonConfiguration firstPersonConfig = avatarRenderState.playerAnimLib$isFirstPersonPass()
+                ? animationPlayer.getFirstPersonConfiguration()
+                : null;
+
         animationPlayer.collectModels((owner, bone) -> {
             if (!(bone instanceof MinecraftCustomBone mcBone)) return;
+            if (firstPersonConfig != null && !pal$isVisibleInFirstPerson(mcBone, firstPersonConfig)) return;
 
             poseStack.pushPose();
-            mcBone.translateToBone(poseStack, humanoidModel, animationPlayer, owner);
-            mcBone.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            poseStack.popPose();
+            try {
+                mcBone.translateToBone(poseStack, humanoidModel, animationPlayer, owner);
+                mcBone.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            } finally {
+                poseStack.popPose();
+            }
         });
+    }
+
+    @Unique
+    private static boolean pal$isVisibleInFirstPerson(MinecraftCustomBone bone, FirstPersonConfiguration config) {
+        String baseParent = bone.getBaseParent();
+        if (baseParent == null) return false;
+        return switch (baseParent) {
+            case "right_arm" -> config.isShowRightArm();
+            case "left_arm" -> config.isShowLeftArm();
+            case "right_item" -> config.isShowRightItem();
+            case "left_item" -> config.isShowLeftItem();
+            default -> false;
+        };
     }
 }

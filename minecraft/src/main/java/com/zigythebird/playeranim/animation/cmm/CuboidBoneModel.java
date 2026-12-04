@@ -75,6 +75,9 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
 
     private final @Nullable UnbakedCuboidGeometry ownGeometry;
     private final @Nullable Identifier parentId;
+    // Kept strongly reachable while NativeImage inside SpriteContents aliases texture.pixels()
+    @SuppressWarnings("unused")
+    private final @Nullable AnimationImage sourceTexture;
     private final Material.@Nullable Baked customMaterial;
     private final @Nullable RenderType renderType;
     private final Cleaner.@Nullable Cleanable textureRelease;
@@ -86,14 +89,20 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
     private CuboidBoneModel(String boneName, CustomModelBone data, @Nullable Identifier parentId, @Nullable ResolvedModel parent) {
         this.ownGeometry = parseElements(data.elements());
         this.parentId = parentId;
+        this.sourceTexture = data.texture();
 
         if (data.texture() != null) {
-            TextureAtlasSprite sprite = loadAtlasSprite(data.texture());
-            Identifier textureId = sprite.atlasLocation();
-            this.customMaterial = new Material.Baked(sprite, true);
-            this.renderType = RenderTypes.entityTranslucent(textureId);
+            Identifier textureId = registerTexture(data.texture());
             this.textureRelease = CLEANER.register(this, releaseTexture(textureId));
             this.debugName = textureId.toString();
+            try {
+                TextureAtlasSprite sprite = createAtlasSprite(textureId, data.texture());
+                this.customMaterial = new Material.Baked(sprite, true);
+                this.renderType = RenderTypes.entityTranslucent(textureId);
+            } catch (Throwable t) {
+                close();
+                throw t;
+            }
         } else {
             this.customMaterial = null;
             this.renderType = null;
@@ -106,9 +115,9 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
             if (this.parentId != null || this.customMaterial == null) {
                 this.cachedAtlas = currentAtlasMarker();
             }
-        } catch (RuntimeException e) {
+        } catch (Throwable t) {
             close();
-            throw e;
+            throw t;
         }
     }
 
@@ -158,9 +167,16 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
 
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         Map<Identifier, UnbakedModel> models = new HashMap<>();
-        for (Identifier id = parentId; id != null && !models.containsKey(id) && !id.equals(ItemModelGenerator.GENERATED_ITEM_MODEL_ID); ) {
+        for (Identifier id = parentId; id != null && !id.equals(ItemModelGenerator.GENERATED_ITEM_MODEL_ID); ) {
+            if (models.containsKey(id)) {
+                PlayerAnimLib.LOGGER.warn("Cyclic parent model chain at {}", id);
+                break;
+            }
             Optional<Resource> resource = resources.getResource(MODEL_LISTER.idToFile(id));
-            if (resource.isEmpty()) break;
+            if (resource.isEmpty()) {
+                PlayerAnimLib.LOGGER.warn("Parent model not found: {}", id);
+                break;
+            }
             try (Reader reader = resource.get().openAsReader()) {
                 CuboidModel model = CuboidModel.fromStream(reader);
                 models.put(id, model);
@@ -171,7 +187,6 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
             }
         }
         if (!parentId.equals(ItemModelGenerator.GENERATED_ITEM_MODEL_ID) && !models.containsKey(parentId)) {
-            PlayerAnimLib.LOGGER.warn("Parent model not found: {}", parentId);
             return null;
         }
 
@@ -196,10 +211,10 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         if (this.customMaterial != null) {
             return this.customMaterial;
         }
-        Material material = slots.getMaterial(id);
+        Material material = id.isEmpty() ? null : slots.getMaterial(id);
         return material != null
                 ? resolveMaterial(material)
-                : new Material.Baked(Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).missingSprite(), false);
+                : new Material.Baked(Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).missingSprite(), this.ownGeometry != null);
     }
 
     public Material.@NonNull Baked resolveMaterial(Material material) {
@@ -212,7 +227,8 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         if (atlasSprite == items.missingSprite()) {
             atlasSprite = atlases.getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(material.sprite());
         }
-        return new Material.Baked(atlasSprite, material.forceTranslucent());
+        // Custom elements may extend past [0, 16] without explicit UVs, where FaceBakery's transparency scan throws out-of-bounds
+        return new Material.Baked(atlasSprite, material.forceTranslucent() || this.ownGeometry != null);
     }
 
     @Override
@@ -220,8 +236,14 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         if (this.cachedAtlas != null) {
             TextureAtlasSprite current = currentAtlasMarker();
             if (current != this.cachedAtlas) {
-                bake(loadParent(this.parentId));
                 this.cachedAtlas = current;
+                try {
+                    bake(loadParent(this.parentId));
+                } catch (Exception e) {
+                    this.parts = List.of();
+                    this.atlasQuads = null;
+                    PlayerAnimLib.LOGGER.error("Failed to re-bake custom bone model {}", this.debugName, e);
+                }
             }
         }
 
@@ -289,11 +311,19 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         return key.compute(this);
     }
 
-    private static TextureAtlasSprite loadAtlasSprite(AnimationImage texture) {
+    private static Identifier registerTexture(AnimationImage texture) {
         RenderSystem.assertOnRenderThread();
         Identifier texId = Objects.requireNonNullElseGet(RELEASED_TEXTURES.poll(), () -> PlayerAnimLibMod.id("cmb/texture_" + TEXTURE_COUNTER.getAndIncrement()));
-        Minecraft.getInstance().getTextureManager().register(texId, AnimationImageTexture.create(texId::toString, texture));
+        try {
+            Minecraft.getInstance().getTextureManager().register(texId, AnimationImageTexture.create(texId::toString, texture));
+            return texId;
+        } catch (Throwable t) {
+            RELEASED_TEXTURES.add(texId);
+            throw t;
+        }
+    }
 
+    private static TextureAtlasSprite createAtlasSprite(Identifier texId, AnimationImage texture) {
         int w = texture.width();
         int h = texture.height();
         // Over the texture's own memory, which closing would free: it is never closed

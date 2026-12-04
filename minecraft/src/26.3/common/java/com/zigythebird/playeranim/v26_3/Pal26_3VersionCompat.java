@@ -71,7 +71,7 @@ public final class Pal26_3VersionCompat implements PalVersionCompat {
         try {
             Entity.class.getMethod("getInvulnerableTime");
             return true;
-        } catch (Throwable ignored) {
+        } catch (NoSuchMethodException ignored) {
             return false;
         }
     }
@@ -80,9 +80,14 @@ public final class Pal26_3VersionCompat implements PalVersionCompat {
         private Texture(Supplier<String> label, AnimationImage image) {
             GpuDevice device = RenderSystem.getDevice();
             this.texture = device.createTexture(label, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, image.width(), image.height(), 1, 1);
-            this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
-            this.textureView = device.createTextureView(this.texture);
-            device.createCommandEncoder().writeToTexture(this.texture, image.pixels(), 0, 0, 0, 0, image.width(), image.height());
+            try {
+                this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
+                this.textureView = device.createTextureView(this.texture);
+                device.createCommandEncoder().writeToTexture(this.texture, image.pixels(), 0, 0, 0, 0, image.width(), image.height());
+            } catch (Throwable t) {
+                close();
+                throw t;
+            }
         }
     }
 }

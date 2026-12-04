@@ -97,10 +97,10 @@ public class UniversalAnimLoader implements JsonDeserializer<Map<String, Animati
         for (Map.Entry<String, JsonElement> entry : modelObj.entrySet()) {
             CustomModelBone bone = ctx.deserialize(JsonUtil.convertToJsonObject(entry.getValue(), entry.getKey()), CustomModelBone.class);
             texturePixels += bone.texturePixels();
+            if (texturePixels > NetworkUtils.MAX_TEXTURE_PIXELS) {
+                throw new JsonParseException("The textures of the model have " + texturePixels + " pixels, more than the " + NetworkUtils.MAX_TEXTURE_PIXELS + " an animation can be sent with");
+            }
             bones.put(UniversalAnimLoader.getCorrectPlayerBoneName(entry.getKey()), bone);
-        }
-        if (texturePixels > NetworkUtils.MAX_TEXTURE_PIXELS) {
-            throw new JsonParseException("The textures of the model have " + texturePixels + " pixels, more than the " + NetworkUtils.MAX_TEXTURE_PIXELS + " an animation can be sent with");
         }
         return bones;
     }

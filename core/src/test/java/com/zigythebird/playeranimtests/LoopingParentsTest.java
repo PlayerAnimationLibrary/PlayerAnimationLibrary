@@ -3,6 +3,7 @@ package com.zigythebird.playeranimtests;
 import com.google.gson.JsonParser;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import com.zigythebird.playeranimtests.framework.TestAnimationController;
 import org.junit.jupiter.api.Assertions;
@@ -45,6 +46,47 @@ public class LoopingParentsTest {
         Assertions.assertDoesNotThrow(() -> {
             for (int tick = 0; tick < 5; tick++) {
                 controller.setupAnim(data);
+                controller.tick(data);
+            }
+        });
+    }
+
+    @DisplayName("Looping parents with drawn bones play and keep finite poses")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "{\"d\": \"d\"}",
+            "{\"d\": \"d2\", \"d2\": \"d\"}",
+            "{\"d\": \"a\", \"a\": \"b\", \"b\": \"a\"}",
+            "{\"d\": \"head\", \"head\": \"d\"}"
+    })
+    public void loopingParentsWithDrawnBones(String parents) {
+        Animation animation = UniversalAnimLoader.loadAnimations(JsonParser.parseString("""
+                {
+                  "model": {
+                    "a": {"pivot": [0, 24, 0]},
+                    "b": {"pivot": [0, 12, 0]},
+                    "d": {"pivot": [0, 28, 0], "parent": "minecraft:block/stone"},
+                    "d2": {"pivot": [0, 30, 0], "parent": "minecraft:block/stone"}
+                  },
+                  "parents": %s,
+                  "animations": {"looping_drawn": {
+                    "loop": true,
+                    "bones": {
+                      "d": {"rotation": {"0.0": [0, 15, 0]}},
+                      "head": {"rotation": {"0.0": [0, 20, 0]}}
+                    }
+                  }}
+                }
+                """.formatted(parents)).getAsJsonObject()).get("looping_drawn");
+
+        TestAnimationController controller = TestAnimationController.looping(animation);
+        AnimationData data = new AnimationData(0, 0, false);
+        Assertions.assertDoesNotThrow(() -> {
+            for (int tick = 0; tick < 5; tick++) {
+                controller.setupAnim(data);
+                PlayerAnimBone pose = controller.get3DTransform("d");
+                Assertions.assertTrue(Float.isFinite(pose.position.x) && Float.isFinite(pose.position.y) && Float.isFinite(pose.position.z));
+                Assertions.assertTrue(Float.isFinite(pose.rotation.x) && Float.isFinite(pose.rotation.y) && Float.isFinite(pose.rotation.z));
                 controller.tick(data);
             }
         });

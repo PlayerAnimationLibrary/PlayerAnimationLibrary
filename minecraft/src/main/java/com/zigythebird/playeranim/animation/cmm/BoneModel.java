@@ -1,6 +1,7 @@
 package com.zigythebird.playeranim.animation.cmm;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.zigythebird.playeranimcore.PlayerAnimLib;
 import com.zigythebird.playeranimcore.animation.CustomModelBone;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -23,6 +24,9 @@ public interface BoneModel extends Closeable {
     static @Nullable BoneModel load(String boneName, CustomModelBone data) {
         boolean hasElements = data.elements() != null && !data.elements().isEmpty();
         Identifier parentId = data.parent() != null ? Identifier.tryParse(data.parent()) : null;
+        if (data.parent() != null && parentId == null) {
+            PlayerAnimLib.LOGGER.warn("Invalid parent model id '{}' on custom bone '{}'", data.parent(), boneName);
+        }
 
         if (!hasElements && data.texture() == null && parentId != null) {
             if (!(Minecraft.getInstance().getModelManager().getItemModel(parentId) instanceof MissingItemModel)) {

@@ -103,12 +103,16 @@ public class PlayerAnimationController extends HumanoidAnimationController {
     @Override
     protected CustomBone createCustomBone(String name, CustomModelBone data, @Nullable String baseParent) {
         if (data.hasModelData()) {
+            BoneModel model = null;
             try {
-                BoneModel model = BoneModel.load(name, data);
+                model = BoneModel.load(name, data);
                 if (model != null) {
                     return new MinecraftCustomBone(name, data, baseParent, this::getBonePosition, model);
                 }
             } catch (Exception e) {
+                if (model != null) {
+                    model.close();
+                }
                 PlayerAnimLib.LOGGER.error("Failed to load custom model for bone: {}!", name, e);
             }
         }

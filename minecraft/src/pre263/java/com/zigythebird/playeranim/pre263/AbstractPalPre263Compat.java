@@ -65,7 +65,7 @@ public abstract class AbstractPalPre263Compat implements PalVersionCompat {
         try {
             Entity.class.getMethod("getInvulnerableTime");
             return false;
-        } catch (Throwable ignored) {
+        } catch (NoSuchMethodException ignored) {
             return true;
         }
     }
@@ -73,8 +73,13 @@ public abstract class AbstractPalPre263Compat implements PalVersionCompat {
     private static final class Pre263Texture extends AnimationImageTexture {
         private Pre263Texture(GpuDevice device, GpuTexture texture) {
             this.texture = texture;
-            this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
-            this.textureView = device.createTextureView(texture);
+            try {
+                this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
+                this.textureView = device.createTextureView(texture);
+            } catch (Throwable t) {
+                close();
+                throw t;
+            }
         }
     }
 }

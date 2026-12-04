@@ -20,8 +20,13 @@ public final class Pal26_1VersionCompat extends AbstractPalPre263Compat {
     @Override
     protected GpuTexture uploadRgbaTexture(GpuDevice device, Supplier<String> label, AnimationImage image) {
         GpuTexture texture = device.createTexture(label, IMAGE_TEXTURE_USAGE, TextureFormat.RGBA8, image.width(), image.height(), 1, 1);
-        device.createCommandEncoder().writeToTexture(texture, image.pixels(), NativeImage.Format.RGBA, 0, 0, 0, 0, image.width(), image.height());
-        return texture;
+        try {
+            device.createCommandEncoder().writeToTexture(texture, image.pixels(), NativeImage.Format.RGBA, 0, 0, 0, 0, image.width(), image.height());
+            return texture;
+        } catch (Throwable t) {
+            texture.close();
+            throw t;
+        }
     }
 
     @Override

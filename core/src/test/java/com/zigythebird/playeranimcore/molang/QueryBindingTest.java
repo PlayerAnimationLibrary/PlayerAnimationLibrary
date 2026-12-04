@@ -52,6 +52,27 @@ public class QueryBindingTest {
         Assertions.assertEquals(1.0F, eval(engine, "query.is_item_equipped('off_hand')"));
     }
 
+    @Test
+    public void queryBindingHandlesErrorsNullStringsConstantsAndUnknown() throws IOException {
+        MolangInterpreter<String> engine = MolangLoader.createBaseEngine("sword");
+        QueryBinding<String> query = new QueryBinding<>("sword");
+        query.set("failing", (Function<String>) (ctx, args) -> {
+            throw new IllegalStateException("boom");
+        });
+        query.set("null_val", (Function<String>) (ctx, args) -> null);
+        query.set("item_name", (Function<String>) (ctx, args) -> Value.of(ctx.entity()));
+        query.set("const_num", Value.of(42.0F));
+        query.block();
+        engine.scope().set("q", query);
+
+        Assertions.assertEquals(0.0F, eval(engine, "q.failing"));
+        Assertions.assertEquals(0.0F, eval(engine, "q.failing(1)"));
+        Assertions.assertEquals(0.0F, eval(engine, "q.null_val"));
+        Assertions.assertEquals(1.0F, eval(engine, "q.item_name == 'sword'"));
+        Assertions.assertEquals(42.0F, eval(engine, "q.const_num"));
+        Assertions.assertNull(query.getProperty("does_not_exist"));
+    }
+
     private static float eval(MolangInterpreter<?> engine, String expr) throws IOException {
         try (MolangParser parser = MolangParser.parser(expr)) {
             return engine.eval(parser.parseAll());

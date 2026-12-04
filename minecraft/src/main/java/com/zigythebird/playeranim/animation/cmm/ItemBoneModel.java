@@ -27,7 +27,13 @@ final class ItemBoneModel implements BoneModel {
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, int outlineColor) {
         Minecraft mc = Minecraft.getInstance();
         ItemModel current = mc.getModelManager().getItemModel(this.itemId);
-        if (current instanceof MissingItemModel) return;
+        if (current instanceof MissingItemModel) {
+            if (current != this.cachedModel) {
+                this.state.clear();
+                this.cachedModel = current;
+            }
+            return;
+        }
 
         if (current != this.cachedModel) {
             this.state.clear();
@@ -37,9 +43,12 @@ final class ItemBoneModel implements BoneModel {
         if (this.state.isEmpty()) return;
 
         poseStack.pushPose();
-        // ItemTransform.NO_TRANSFORM translates by (-0.5, -0.5, -0.5)
-        poseStack.translate(0.5F, 0.5F, 0.5F);
-        this.state.submit(poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
-        poseStack.popPose();
+        try {
+            // ItemTransform.NO_TRANSFORM translates by (-0.5, -0.5, -0.5)
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            this.state.submit(poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
+        } finally {
+            poseStack.popPose();
+        }
     }
 }
