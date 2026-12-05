@@ -15,6 +15,13 @@ import net.minecraft.resources.Identifier;
 public abstract class PlayerAnimLibMod extends PlayerAnimLib {
     public static final Identifier ANIMATION_LAYER_ID = PlayerAnimLibMod.id("factory");
 
+    protected PlayerAnimLibMod() {
+        PlayerAnimLibService.INSTANCE.getContainingModId(MOD_ID).ifPresent(parent -> {
+            throw new RuntimeException("Player Animation Library must be installed as a separate mod, but it was loaded from inside the jar of '"
+                    + parent + "' (jar-in-jar). Report this to the author of '" + parent + "'.");
+        });
+    }
+
     public static Identifier id(String name) {
         return Identifier.fromNamespaceAndPath(MOD_ID, name);
     }
