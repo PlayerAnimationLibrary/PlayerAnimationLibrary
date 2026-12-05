@@ -16,11 +16,15 @@ import org.redlance.smalt.image.jxl.JxlDecoder;
 import org.redlance.smalt.image.jxl.JxlEncoder;
 import org.redlance.smalt.image.jxl.JxlEncoderOptions;
 import org.redlance.smalt.image.png.PngDecoder;
+import org.redlance.smalt.image.png.PngEncoder;
+import org.redlance.smalt.image.png.PngEncoderOptions;
 import org.redlance.smalt.io.MediaSink;
 import org.redlance.smalt.io.MediaSource;
 import org.redlance.smalt.io.StreamSourceOptions;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 
@@ -288,6 +292,37 @@ public final class AnimationImage {
             }
         }
         return network;
+    }
+
+    /**
+     * Writes the image as a PNG or JPEG XL file: the file it is sent as when that file has the format, which for JPEG
+     * XL and an image decoded from a file means encoding it and keeping it, as {@link #network()} does; otherwise its
+     * pixels encoded in the format, a PNG file at the encoder's defaults.
+     *
+     * @param format {@link ImageFormat#PNG} or {@link ImageFormat#JXL}
+     * @param out the stream written; not closed
+     * @throws IllegalArgumentException if the format is neither
+     * @throws MediaException.Io if writing the stream fails
+     */
+    public void write(ImageFormat format, OutputStream out) {
+        Encoded network = format == ImageFormat.JXL ? network() : this.network;
+        if (network != null && network.format() == format) {
+            ByteBuf file = network.bytes();
+            try {
+                file.readBytes(out, file.readableBytes());
+            } catch (IOException e) {
+                throw new MediaException.Io("Cannot write the image", e);
+            }
+            return;
+        }
+        try (MediaSink sink = MediaSink.of(out)) {
+            MemorySegment pixels = MemorySegment.ofBuffer(this.pixels);
+            switch (format) {
+                case PNG -> PngEncoder.encode(pixels, this.width, this.height, this.alpha, PngEncoderOptions.defaults(), sink);
+                case JXL -> JxlEncoder.encode(pixels, this.width, this.height, this.alpha, NETWORK_ENCODING, sink);
+                default -> throw new IllegalArgumentException(NOT_PNG_OR_JXL);
+            }
+        }
     }
 
     /**

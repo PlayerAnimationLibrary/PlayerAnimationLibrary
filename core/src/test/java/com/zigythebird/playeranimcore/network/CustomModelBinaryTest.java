@@ -11,6 +11,7 @@ import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import com.zigythebird.playeranimtests.framework.TestImages;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Assertions;
@@ -28,6 +29,7 @@ import org.redlance.smalt.io.MediaSource;
 import org.redlance.smalt.io.StreamSourceOptions;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -842,6 +844,39 @@ public class CustomModelBinaryTest {
             assertSameTexture(texture, read.texture());
             buf.release();
         }
+    }
+
+    @Test
+    @DisplayName("An image is written as the file it is sent as in that format, and encoded from its pixels in another")
+    void writesImage() {
+        int[] pixels = {0xFF112233, 0x00445566, 0x80778899, 0xFFAABBCC};
+        byte[] png = TestImages.png(2, 2, pixels);
+        AnimationImage loaded = AnimationImage.decode(png);
+        ByteArrayOutputStream jxl = new ByteArrayOutputStream();
+        loaded.write(ImageFormat.JXL, jxl);
+        Assertions.assertArrayEquals(ByteBufUtil.getBytes(loaded.network().bytes()), jxl.toByteArray(), "the file it is sent as");
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        loaded.write(ImageFormat.PNG, encoded);
+        Assertions.assertEquals(loaded, AnimationImage.decode(encoded.toByteArray(), ImageFormat.PNG), "a PNG file of its pixels");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> loaded.write(ImageFormat.WEBP, new ByteArrayOutputStream()));
+
+        ByteBuf received = receivedTexture(png, false);
+        AnimationImage texture = NetworkUtils.readCustomBone(received, 7, NetworkUtils.MAX_TEXTURE_PIXELS).texture();
+        received.release();
+        ByteArrayOutputStream asReceived = new ByteArrayOutputStream();
+        texture.write(ImageFormat.PNG, asReceived);
+        Assertions.assertArrayEquals(png, asReceived.toByteArray(), "the file it came in");
+        ByteArrayOutputStream fromReceivedPng = new ByteArrayOutputStream();
+        texture.write(ImageFormat.JXL, fromReceivedPng);
+        Assertions.assertEquals(texture, AnimationImage.decode(fromReceivedPng.toByteArray(), ImageFormat.JXL), "a JPEG XL file of its pixels");
+        Assertions.assertEquals(ImageFormat.PNG, texture.network().format(), "still sent as it came");
+
+        ByteBuf receivedJxl = receivedTexture(TestImages.jxl(2, 2, pixels), true);
+        AnimationImage jxlTexture = NetworkUtils.readCustomBone(receivedJxl, 7, NetworkUtils.MAX_TEXTURE_PIXELS).texture();
+        receivedJxl.release();
+        ByteArrayOutputStream fromReceivedJxl = new ByteArrayOutputStream();
+        jxlTexture.write(ImageFormat.PNG, fromReceivedJxl);
+        Assertions.assertEquals(jxlTexture, AnimationImage.decode(fromReceivedJxl.toByteArray(), ImageFormat.PNG), "a PNG file of its pixels");
     }
 
     @Test
