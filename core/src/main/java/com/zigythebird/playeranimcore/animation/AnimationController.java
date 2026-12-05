@@ -56,6 +56,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.redlance.mocha.parser.ast.FloatExpression;
 import org.redlance.mocha.runtime.MolangInterpreter;
+import org.redlance.mocha.runtime.value.NumberValue;
 
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -881,7 +882,8 @@ public abstract class AnimationController implements IAnimation {
 
 
 		float lerpValue = currentFrame.length() > 0 ? location.startTick() / currentFrame.length() : 0;
-		return EasingType.lerpWithOverride(this.molangRuntime, startValue, endValue, currentFrame.length(), lerpValue, currentFrame.easingArgs(), currentFrame.easingType(), easingOverride);
+		// Molang keeps NaN and infinities as Bedrock does, a bone takes 0 instead
+		return NumberValue.normalize(EasingType.lerpWithOverride(this.molangRuntime, startValue, endValue, currentFrame.length(), lerpValue, currentFrame.easingArgs(), currentFrame.easingType(), easingOverride));
 	}
 
 	/**
