@@ -7,14 +7,56 @@ import org.redlance.mocha.parser.ast.Expression;
 import org.redlance.mocha.runtime.ExecutionContext;
 import org.redlance.mocha.runtime.value.Function;
 import org.redlance.mocha.runtime.value.MutableObjectBinding;
+import org.redlance.mocha.runtime.value.NumberValue;
 import org.redlance.mocha.runtime.value.ObjectProperty;
 import org.redlance.mocha.runtime.value.Value;
+
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleBiFunction;
+import java.util.function.ToDoubleFunction;
 
 public class QueryBinding<T> extends MutableObjectBinding implements ExecutionContext<T> {
     private final T entity;
 
     public QueryBinding(T entity) {
         this.entity = entity;
+    }
+
+    /**
+     * Sets a query that gives a number about the entity, as {@code q.anim_time}.
+     *
+     * @return whether it was set: {@code false} once the binding is blocked
+     */
+    public boolean setNumber(String name, ToDoubleFunction<T> query) {
+        return set(name, (Function<T>) (context, _) -> NumberValue.of(query.applyAsDouble(context.entity())));
+    }
+
+    /**
+     * Sets a query that gives a number from the entity and its arguments, as {@code q.count(1, 2, 3)}.
+     *
+     * @return whether it was set: {@code false} once the binding is blocked
+     */
+    public boolean setNumber(String name, ToDoubleBiFunction<T, Function.Arguments> query) {
+        return set(name, (Function<T>) (context, arguments) -> NumberValue.of(query.applyAsDouble(context.entity(), arguments)));
+    }
+
+    /**
+     * Sets a query that tells whether something holds for the entity, as {@code q.is_on_ground}.
+     *
+     * @return whether it was set: {@code false} once the binding is blocked
+     */
+    public boolean setBool(String name, Predicate<T> query) {
+        return set(name, (Function<T>) (context, _) -> Value.of(query.test(context.entity())));
+    }
+
+    /**
+     * Sets a query that tells whether something holds for the entity and its arguments, as {@code q.in_range(5, 1, 10)}.
+     *
+     * @return whether it was set: {@code false} once the binding is blocked
+     */
+    public boolean setBool(String name, BiPredicate<T, Function.Arguments> query) {
+        return set(name, (Function<T>) (context, arguments) -> Value.of(query.test(context.entity(), arguments)));
     }
 
     @Override

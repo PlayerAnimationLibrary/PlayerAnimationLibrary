@@ -42,6 +42,11 @@ public final class Pal26_3VersionCompat implements PalVersionCompat {
     }
 
     @Override
+    public float getSwingAnimation(Avatar avatar, float partialTick) {
+        return avatar.getSwingAnimation(partialTick);
+    }
+
+    @Override
     public void rotateDegrees(PoseStack poseStack, Axis axis, float degrees) {
         poseStack.rotateDegrees(axis, degrees);
     }

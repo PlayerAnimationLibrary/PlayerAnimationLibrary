@@ -14,16 +14,12 @@ import org.redlance.mocha.parser.ast.FloatExpression;
 import org.redlance.mocha.runtime.IsConstantExpression;
 import org.redlance.mocha.runtime.MolangEvaluationLimitException;
 import org.redlance.mocha.runtime.MolangInterpreter;
-import org.redlance.mocha.runtime.value.NumberValue;
-import org.redlance.mocha.runtime.value.Value;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.ToDoubleFunction;
 
 public class MolangLoader {
     private static final Consumer<ParseException> HANDLER = e -> PlayerAnimLib.LOGGER.warn("Failed to parse!", e);
@@ -71,14 +67,26 @@ public class MolangLoader {
         MolangInterpreter<AnimationController> engine = createBaseEngine(controller);
 
         QueryBinding<AnimationController> queryBinding = new QueryBinding<>(controller);
-        setDoubleQuery(queryBinding, "anim_time", AnimationController::getAnimationTime);
-        setDoubleQuery(queryBinding, "controller_speed", AnimationController::getAnimationSpeed);
+        GenericQueries.register(queryBinding);
+        AnimationQueries.register(queryBinding);
 
-        MolangEvent.MOLANG_EVENT.invoker().registerMolangQueries(controller, engine, queryBinding);
+        // stays writable: the scripts keep their own variables in it, next to the engine's
+        QueryBinding<AnimationController> variableBinding = new QueryBinding<>(controller);
+        AnimationQueries.registerFirstPerson(variableBinding);
+
+        QueryBinding<AnimationController> contextBinding = new QueryBinding<>(controller);
+        AnimationQueries.registerFirstPerson(contextBinding);
+        contextBinding.block();
+
+        MolangEvent.MOLANG_EVENT.invoker().registerMolangQueries(controller, engine, queryBinding, variableBinding);
         queryBinding.block(); // make immutable
 
         engine.scope().set("query", queryBinding);
         engine.scope().set("q", queryBinding);
+        engine.scope().set("variable", variableBinding);
+        engine.scope().set("v", variableBinding);
+        engine.scope().set("context", contextBinding);
+        engine.scope().set("c", contextBinding);
         return engine;
     }
 
@@ -95,23 +103,6 @@ public class MolangLoader {
 
         engine.scope().set("math", new MochaMathExtensions(engine.scope().getProperty("math")));
         return engine;
-    }
-
-    public static <T> boolean setDoubleQuery(QueryBinding<T> binding, String name, ToDoubleFunction<T> value) {
-        return setControllerQuery(binding, name, controller -> NumberValue.of(value.applyAsDouble(controller)));
-    }
-
-    public static <T> boolean setBoolQuery(QueryBinding<T> binding, String name, Function<T, Boolean> value) {
-        return setControllerQuery(binding, name, controller -> Value.of((boolean) value.apply(controller)));
-    }
-
-    /**
-     * some shit code
-     */
-    public static <T> boolean setControllerQuery(QueryBinding<T> binding, String name, Function<T, Value> value) {
-        return binding.set(name, (org.redlance.mocha.runtime.value.Function<T>)
-                (ctx, _) -> value.apply(ctx.entity())
-        );
     }
 
     public static boolean isConstant(List<Expression> expressions) {

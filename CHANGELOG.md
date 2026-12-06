@@ -1,2 +1,6 @@
 - Custom models for custom bones
 - Migrate to Cloche Graft
+- Bedrock Molang queries, player variables and context
+- Fix Molang query values, matching Bedrock's where measured (breaking)
+- Rework Molang query registration (breaking)
+- Crash with a clear message when loaded jar-in-jar

@@ -31,6 +31,9 @@ public interface PalVersionCompat extends AdvancedService {
 
     int getInvulnerableTime(Avatar avatar);
 
+    // how far the avatar's arm swing has gone, 0 to 1
+    float getSwingAnimation(Avatar avatar, float partialTick);
+
     void rotateDegrees(PoseStack poseStack, Axis axis, float degrees);
 
     Map<Identifier, Resource> listResources(ResourceManager manager, String path, Predicate<Identifier> filter);

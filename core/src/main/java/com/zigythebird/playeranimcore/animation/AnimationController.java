@@ -97,6 +97,7 @@ public abstract class AnimationController implements IAnimation {
 	protected float startAnimFrom;
 	protected State animationState = State.STOPPED;
 	protected boolean isLoopStarted = false;
+	private boolean playedThrough = false;
 	protected Consumer<Function<String, AdvancedPlayerAnimBone>> postAnimationSetupConsumer = function -> {};
 	protected Function<AnimationController, EasingType> overrideEasingTypeFunction = controller -> null;
 	private final Set<KeyFrameData> executedKeyFrames = new ObjectOpenHashSet<>();
@@ -274,6 +275,13 @@ public abstract class AnimationController implements IAnimation {
 	 */
 	public boolean isLoopStarted() {
 		return this.isLoopStarted;
+	}
+
+	/**
+	 * Has the current animation played to its end at least once, whether it then loops, holds its last frame or stops?
+	 */
+	public boolean hasPlayedThrough() {
+		return this.playedThrough;
 	}
 
 	@Override
@@ -558,6 +566,7 @@ public abstract class AnimationController implements IAnimation {
 		Animation animation = queued.animation();
 
 		if (adjustedTick >= animation.length()) {
+			this.playedThrough = true;
 			if (queued.loopType().shouldPlayAgain(this, animation)) {
 				if (this.animationState != State.PAUSED) {
 					this.tick = 0;
@@ -779,6 +788,7 @@ public abstract class AnimationController implements IAnimation {
 	@AutoreleasePool
 	protected void setupNewAnimation() {
 		this.isLoopStarted = false;
+		this.playedThrough = false;
 		if (currentAnimation == null) return;
 		this.activeBones.clear();
 		resetEventKeyFrames();

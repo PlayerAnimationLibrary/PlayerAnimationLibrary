@@ -4,7 +4,7 @@ import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.animation.keyframe.event.builtin.AutoPlayingSoundKeyframeHandler;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
-import com.zigythebird.playeranim.molang.MolangQueries;
+import com.zigythebird.playeranim.molang.AvatarQueries;
 import com.zigythebird.playeranimcore.PlayerAnimLib;
 import com.zigythebird.playeranimcore.animation.keyframe.event.CustomKeyFrameEvents;
 import com.zigythebird.playeranimcore.enums.PlayState;
@@ -30,9 +30,7 @@ public abstract class PlayerAnimLibMod extends PlayerAnimLib {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ANIMATION_LAYER_ID, 1000,
                 player -> new PlayerAnimationController(player, (_, _, _) -> PlayState.STOP)
         );
-        MolangEvent.MOLANG_EVENT.register((_, _, queryBinding) ->
-                MolangQueries.setDefaultQueryValues(queryBinding)
-        );
+        MolangEvent.MOLANG_EVENT.register((_, _, queryBinding, variableBinding) -> AvatarQueries.register(queryBinding, variableBinding));
         CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register(new AutoPlayingSoundKeyframeHandler());
     }
 }

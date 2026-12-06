@@ -53,6 +53,43 @@ public class QueryBindingTest {
     }
 
     @Test
+    public void typedSettersReadTheEntityAndTheArguments() throws IOException {
+        float[] speed = new float[]{2.5F};
+        MolangInterpreter<float[]> engine = MolangLoader.createBaseEngine(speed);
+        QueryBinding<float[]> query = new QueryBinding<>(speed);
+        query.setNumber("speed", entity -> entity[0]);
+        query.setNumber("scaled_speed", (entity, args) -> entity[0] * args.next().eval().getAsNumber());
+        query.setBool("is_fast", entity -> entity[0] > 2);
+        query.setBool("is_faster_than", (entity, args) -> entity[0] > args.next().eval().getAsNumber());
+        query.block();
+        engine.scope().set("q", query);
+
+        Assertions.assertEquals(2.5F, eval(engine, "q.speed"));
+        Assertions.assertEquals(5.0F, eval(engine, "q.scaled_speed(2)"));
+        Assertions.assertEquals(1.0F, eval(engine, "q.is_fast"));
+        Assertions.assertEquals(0.0F, eval(engine, "q.is_faster_than(3)"));
+
+        speed[0] = 4;
+        Assertions.assertEquals(4.0F, eval(engine, "q.speed()"));
+        Assertions.assertEquals(1.0F, eval(engine, "q.is_faster_than(3)"));
+    }
+
+    @Test
+    public void typedSettersReportABlockedBinding() {
+        QueryBinding<float[]> query = new QueryBinding<>(new float[]{1F});
+        Assertions.assertTrue(query.setNumber("speed", entity -> entity[0]));
+        Assertions.assertTrue(query.setNumber("scaled_speed", (entity, args) -> entity[0] * args.length()));
+        Assertions.assertTrue(query.setBool("is_fast", entity -> entity[0] > 2));
+        Assertions.assertTrue(query.setBool("is_faster_than", (entity, args) -> entity[0] > args.length()));
+
+        query.block();
+        Assertions.assertFalse(query.setNumber("speed", _ -> 2));
+        Assertions.assertFalse(query.setNumber("scaled_speed", (_, _) -> 2));
+        Assertions.assertFalse(query.setBool("is_fast", _ -> true));
+        Assertions.assertFalse(query.setBool("is_faster_than", (_, _) -> true));
+    }
+
+    @Test
     public void queryBindingHandlesErrorsNullStringsConstantsAndUnknown() throws IOException {
         MolangInterpreter<String> engine = MolangLoader.createBaseEngine("sword");
         QueryBinding<String> query = new QueryBinding<>("sword");

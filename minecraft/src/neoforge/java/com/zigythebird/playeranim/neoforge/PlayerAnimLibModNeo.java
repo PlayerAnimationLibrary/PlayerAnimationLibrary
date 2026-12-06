@@ -42,8 +42,8 @@ public final class PlayerAnimLibModNeo extends PlayerAnimLibMod {
             PlayerAnimationAccess.REGISTER_ANIMATION_EVENT.register((player, manager) ->
                     NeoForge.EVENT_BUS.post(new PlayerAnimationRegisterEvent(player, manager))
             );
-            MolangEvent.MOLANG_EVENT.register((controller, builder, q) ->
-                    NeoForge.EVENT_BUS.post(new com.zigythebird.playeranim.neoforge.event.MolangEvent(controller, builder, q))
+            MolangEvent.MOLANG_EVENT.register((controller, builder, q, v) ->
+                    NeoForge.EVENT_BUS.post(new com.zigythebird.playeranim.neoforge.event.MolangEvent(controller, builder, q, v))
             );
         });
     }

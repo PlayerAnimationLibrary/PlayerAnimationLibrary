@@ -35,6 +35,11 @@ public abstract class AbstractPalPre263Compat implements PalVersionCompat {
     }
 
     @Override
+    public float getSwingAnimation(Avatar avatar, float partialTick) {
+        return avatar.getAttackAnim(partialTick);
+    }
+
+    @Override
     public void rotateDegrees(PoseStack poseStack, Axis axis, float degrees) {
         poseStack.mulPose(axis.rotationDegrees(degrees));
     }
