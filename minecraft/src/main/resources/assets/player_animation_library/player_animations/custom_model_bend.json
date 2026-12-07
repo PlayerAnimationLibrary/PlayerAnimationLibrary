@@ -1,0 +1,806 @@
+{
+    "format_version": "1.8.0",
+    "geckolib_format_version": 2,
+    "animations": {
+        "custom_model_bend": {
+            "model": {
+                "body_control": {
+                    "pivot": [
+                        0.0,
+                        12.0,
+                        0.0
+                    ]
+                },
+                "waist": {
+                    "pivot": [
+                        0.0,
+                        12.0,
+                        0.0
+                    ]
+                },
+                "torso_bend": {
+                    "pivot": [
+                        0.0,
+                        18.0,
+                        0.0
+                    ]
+                },
+                "trident": {
+                    "pivot": [
+                        -8.0,
+                        -12.0,
+                        -8.0
+                    ],
+                    "parent": "minecraft:trident"
+                }
+            },
+            "parents": {
+                "waist": "body_control",
+                "torso": "waist",
+                "torso_bend": "torso",
+                "cape": "torso_bend",
+                "head": "torso_bend",
+                "left_arm": "torso_bend",
+                "right_arm": "torso_bend",
+                "trident": "right_item",
+                "left_leg": "body_control",
+                "right_leg": "body_control"
+            },
+            "animation_length": 1.042,
+            "loop": "hold_on_last_frame",
+            "player_animation_library": {
+                "name": "custom_model_bend",
+                "author": "3APA3EH",
+                "description": "",
+                "bages": [
+                    {
+                        "text": "Bug",
+                        "color": "#FF0001"
+                    }
+                ],
+                "uuid": "01a2503b-fd15-723d-9a37-433a8d3ac771",
+                "blender_rig_version": "3.0"
+            },
+            "bones": {
+                "body": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "body_control": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "head": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "left_arm": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "right_arm": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easingX": "bezier",
+                            "easingArgsX": [
+                                0.0,
+                                -0.180556,
+                                0.0,
+                                0.180556
+                            ],
+                            "easingY": "bezier",
+                            "easingArgsY": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ],
+                            "easingZ": "bezier",
+                            "easingArgsZ": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        },
+                        "0.542": {
+                            "vector": [
+                                -90.0,
+                                "pal.disabled",
+                                "pal.disabled"
+                            ],
+                            "easingX": "bezier",
+                            "easingArgsX": [
+                                0.0,
+                                -0.180556,
+                                0.0,
+                                0.180556
+                            ]
+                        }
+                    },
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.180556,
+                                0.0,
+                                0.180556
+                            ]
+                        },
+                        "0.542": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.180556,
+                                0.0,
+                                0.152778
+                            ]
+                        },
+                        "1.0": {
+                            "value": -90.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.152778,
+                                0.0,
+                                0.152778
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "left_leg": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "right_leg": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "waist": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "torso": {
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "torso_bend": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "cape": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "bend": {
+                        "0.0": {
+                            "value": 0.0,
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "left_item": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                -0.0,
+                                0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                -0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                -0.0,
+                                -0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.041667,
+                                -0.0,
+                                0.041667
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.041667,
+                                0.0,
+                                0.041667
+                            ]
+                        }
+                    }
+                },
+                "right_item": {
+                    "position": {
+                        "0.0": {
+                            "vector": [
+                                -0.0,
+                                0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.319444,
+                                -0.0,
+                                0.319444
+                            ]
+                        }
+                    },
+                    "rotation": {
+                        "0.0": {
+                            "vector": [
+                                -0.0,
+                                -0.0,
+                                -0.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0.0,
+                                -0.319444,
+                                -0.0,
+                                0.319444
+                            ]
+                        }
+                    },
+                    "scale": {
+                        "0.0": {
+                            "vector": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "easing": "bezier",
+                            "easingArgs": [
+                                0,
+                                -0.319444,
+                                0.0,
+                                0.319444
+                            ]
+                        }
+                    }
+                },
+                "trident": {
+                    "position": {
+                        "vector": [
+                            -14.0,
+                            24.0,
+                            6.0
+                        ]
+                    },
+                    "rotation": {
+                        "vector": [
+                            90.0,
+                            0.0,
+                            -90.0
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
