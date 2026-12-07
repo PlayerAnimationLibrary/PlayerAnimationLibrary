@@ -4,3 +4,4 @@
 - Fix Molang query values, matching Bedrock's where measured (breaking)
 - Rework Molang query registration (breaking)
 - Crash with a clear message when loaded jar-in-jar
+- Fix the cape, elytra and items being pushed 4 pixels off when the torso bends or they have a parent

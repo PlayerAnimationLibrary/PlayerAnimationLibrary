@@ -60,7 +60,7 @@ public class MatrixUtil {
         bone.position.set(
                 -matrix.m30() + pivot.x(),
                 matrix.m31() - pivot.y(),
-                -matrix.m32() + pivot.z()
+                -matrix.m32() - pivot.z()
         );
 
         Vector3f rotation = matrix.getEulerAnglesZYX(new Vector3f());
