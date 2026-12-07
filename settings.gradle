@@ -10,3 +10,5 @@ rootProject.name = "player_animation_library"
 
 include("core")
 include("minecraft")
+// Cloche names the published module and its capabilities after the project
+project(":minecraft").name = "PlayerAnimationLib"

@@ -2,6 +2,9 @@ plugins {
     id "org.redlance.graft"
 }
 
+// Already named after the library
+base.archivesName = project.name
+
 configurations {
     shadowBundle {
         transitive = false
