@@ -3,6 +3,7 @@ package com.zigythebird.playeranim.v26_2;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.textures.GpuTexture;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.pre263.AbstractPalPre263Compat;
 import com.zigythebird.playeranimcore.animation.AnimationImage;
 import net.minecraft.client.Camera;
@@ -30,7 +31,6 @@ public final class Pal26_2VersionCompat extends AbstractPalPre263Compat {
 
     @Override
     public boolean isServiceActive() {
-        return isPre263()
-                && getClass().getClassLoader().getResource("net/minecraft/client/renderer/extract/LevelExtractor.class") != null;
+        return PalVersionCompat.is262Plus() && !PalVersionCompat.is263Plus();
     }
 }

@@ -6,18 +6,20 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.animation.cmm.BoneModel;
+import com.zigythebird.playeranim.pre264.PalPre264VersionCompat;
+import com.zigythebird.playeranim.pre264.Pre264TextureHandle;
 import com.zigythebird.playeranim.util.AnimationImageTexture;
 import com.zigythebird.playeranimcore.animation.AnimationImage;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Avatar;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +28,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public abstract class AbstractPalPre263Compat implements PalVersionCompat {
+public abstract class AbstractPalPre263Compat implements PalPre264VersionCompat {
     protected static final int IMAGE_TEXTURE_USAGE = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
 
     @Override
@@ -50,9 +52,10 @@ public abstract class AbstractPalPre263Compat implements PalVersionCompat {
     }
 
     @Override
-    public AnimationImageTexture createAnimationImageTexture(Supplier<String> label, AnimationImage image) {
+    public AnimationImageTexture registerAnimationImageTexture(TextureManager manager, Identifier id, AnimationImage image) {
         GpuDevice device = RenderSystem.getDevice();
-        return new Pre263Texture(device, uploadRgbaTexture(device, label, image));
+        manager.register(id, new Pre263Texture(device, uploadRgbaTexture(device, id::toString, image)));
+        return new Pre264TextureHandle(manager, id);
     }
 
     protected abstract GpuTexture uploadRgbaTexture(GpuDevice device, Supplier<String> label, AnimationImage image);
@@ -66,16 +69,7 @@ public abstract class AbstractPalPre263Compat implements PalVersionCompat {
         );
     }
 
-    protected static boolean isPre263() {
-        try {
-            Entity.class.getMethod("getInvulnerableTime");
-            return false;
-        } catch (NoSuchMethodException ignored) {
-            return true;
-        }
-    }
-
-    private static final class Pre263Texture extends AnimationImageTexture {
+    private static final class Pre263Texture extends AbstractTexture {
         private Pre263Texture(GpuDevice device, GpuTexture texture) {
             this.texture = texture;
             try {

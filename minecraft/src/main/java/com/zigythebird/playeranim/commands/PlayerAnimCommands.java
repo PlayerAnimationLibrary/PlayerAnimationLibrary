@@ -5,6 +5,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.zigythebird.playeranim.PalVersionCompat;
 import com.zigythebird.playeranim.PlayerAnimLibMod;
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
@@ -28,35 +30,38 @@ import java.io.IOException;
 import java.util.Objects;
 
 @J2ObjCIncompatible
-@SuppressWarnings({"unchecked","unused"})
+@SuppressWarnings({"unchecked", "unused"})
 public class PlayerAnimCommands {
     public static <T> void register(CommandDispatcher<T> dispatcher, CommandBuildContext registryAccess) {
+        SuggestionProvider<CommandSourceStack> suggestions = PalVersionCompat.INSTANCE.suggestResources(
+                () -> PlayerAnimResources.getAnimations().keySet()
+        );
         dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("testPlayerAnimation")
-                .then(Commands.argument("animationID", IdentifierArgument.id())
-                        .suggests(new AnimationArgumentProvider<>())
+                .then(Commands.argument("animationID", PalVersionCompat.INSTANCE.identifierArgument())
+                        .suggests(suggestions)
                         .executes(PlayerAnimCommands::execute)
                 )
         );
         dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("testLegacyAnimationBinary")
-                .then(Commands.argument("animationID", IdentifierArgument.id())
-                        .suggests(new AnimationArgumentProvider<>())
-                        .then(Commands.argument("version", IntegerArgumentType.integer(1, LegacyAnimationBinary.getCurrentVersion()))
+                .then(Commands.argument("animationID", PalVersionCompat.INSTANCE.identifierArgument())
+                        .suggests(suggestions)
+                        .then(Commands.argument("version", PalVersionCompat.INSTANCE.integerArgument(1, LegacyAnimationBinary.getCurrentVersion()))
                                 .executes(PlayerAnimCommands::executeLegacy)
                         )
                 )
         );
         dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("testAnimationBinary")
-                .then(Commands.argument("animationID", IdentifierArgument.id())
-                        .suggests(new AnimationArgumentProvider<>())
-                        .then(Commands.argument("version", IntegerArgumentType.integer(1, AnimationBinary.getCurrentVersion()))
+                .then(Commands.argument("animationID", PalVersionCompat.INSTANCE.identifierArgument())
+                        .suggests(suggestions)
+                        .then(Commands.argument("version", PalVersionCompat.INSTANCE.integerArgument(1, AnimationBinary.getCurrentVersion()))
                                 .executes(PlayerAnimCommands::executeBinary)
                         )
                 )
         );
         dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("testMannequin")
-                .then(Commands.argument("animationID", IdentifierArgument.id())
-                        .suggests(new AnimationArgumentProvider<>())
-                        .then(Commands.argument("mannequin", UuidArgument.uuid())
+                .then(Commands.argument("animationID", PalVersionCompat.INSTANCE.identifierArgument())
+                        .suggests(suggestions)
+                        .then(Commands.argument("mannequin", PalVersionCompat.INSTANCE.uuidArgument())
                                 .executes(PlayerAnimCommands::executeMannequin)
                         )
                 )

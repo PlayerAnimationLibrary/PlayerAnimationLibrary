@@ -1,4 +1,4 @@
-package com.zigythebird.playeranim.mixin.v26_3.firstPerson;
+package com.zigythebird.playeranim.mixin.mc263Plus.firstPerson;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
-public class ItemInHandRenderer263Mixin {
+public class ItemInHandRenderer263PlusMixin {
     @Shadow
     @Final
     private Minecraft minecraft;

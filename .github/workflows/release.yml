@@ -53,7 +53,7 @@ jobs:
         id: gradle_properties
         with:
           path: './gradle.properties'
-          properties: 'minecraft_version minecraft_version_26_2 minecraft_version_26_1 mod_version'
+          properties: 'minecraft_version minecraft_version_26_3 minecraft_version_26_2 minecraft_version_26_1 mod_version'
 
       - name: Run Publish
         id: publish_merged
@@ -86,7 +86,9 @@ jobs:
             26.1.1
             26.1.2
             ${{ steps.gradle_properties.outputs.minecraft_version_26_2 }}
+            ${{ steps.gradle_properties.outputs.minecraft_version_26_3 }}
             ${{ steps.gradle_properties.outputs.minecraft_version }}
+          game-version-filter: none
 
           changelog-file: CHANGELOG.md
 

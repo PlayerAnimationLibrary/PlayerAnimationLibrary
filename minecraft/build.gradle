@@ -40,11 +40,18 @@ graft {
     neoforge {}
 
     // Intermediate shared layers (analogous to KMP's nonWebMain)
-    def pre263 = shared("pre263")
+    def pre264 = shared("pre264")
+    def pre263 = shared("pre263") {
+        dependsOn(pre264)
+    }
     def mc262Plus = shared("mc262Plus")
+    def mc263Plus = shared("mc263Plus") {
+        dependsOn(mc262Plus)
+    }
 
     version(rootProject.minecraft_version) {
-        dependsOn(mc262Plus)
+        dependsOn(mc263Plus)
+        expand(fabric_minecraft_version: rootProject.minecraft_version.replace("-rc-", "-rc."))
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version)
@@ -54,8 +61,21 @@ graft {
         }
     }
 
+    version(rootProject.minecraft_version_26_3) {
+        dependsOn(pre264, mc263Plus)
+        expand(fabric_minecraft_version: rootProject.minecraft_version_26_3)
+        fabric {
+            loaderVersion(rootProject.fabric_loader_version)
+            fabricApi(rootProject.fabric_api_version_26_3)
+        }
+        neoforge {
+            loaderVersion(rootProject.neoforge_version_26_3)
+        }
+    }
+
     version(rootProject.minecraft_version_26_2) {
         dependsOn(pre263, mc262Plus)
+        expand(fabric_minecraft_version: rootProject.minecraft_version_26_2)
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version_26_2)
@@ -67,6 +87,7 @@ graft {
 
     version(rootProject.minecraft_version_26_1) {
         dependsOn(pre263)
+        expand(fabric_minecraft_version: rootProject.minecraft_version_26_1)
         fabric {
             loaderVersion(rootProject.fabric_loader_version)
             fabricApi(rootProject.fabric_api_version_26_1)
@@ -83,7 +104,7 @@ graft {
 
         fabricDepends(
                 minecraft: ">=${rootProject.minecraft_version_26_1}",
-                fabricloader: ">=${rootProject.fabric_loader_version}"
+                fabricloader: ">=0.19.5"
         )
         neoforgeDepends(
                 minecraft: "[${rootProject.minecraft_version_26_1},)",

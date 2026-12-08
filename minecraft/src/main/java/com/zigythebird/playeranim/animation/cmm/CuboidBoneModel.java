@@ -92,8 +92,9 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         this.sourceTexture = data.texture();
 
         if (data.texture() != null) {
-            Identifier textureId = registerTexture(data.texture());
-            this.textureRelease = CLEANER.register(this, releaseTexture(textureId));
+            AnimationImageTexture registeredTexture = registerTexture(data.texture());
+            Identifier textureId = registeredTexture.id();
+            this.textureRelease = CLEANER.register(this, releaseTexture(registeredTexture));
             this.debugName = textureId.toString();
             try {
                 TextureAtlasSprite sprite = createAtlasSprite(textureId, data.texture());
@@ -311,12 +312,11 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         return key.compute(this);
     }
 
-    private static Identifier registerTexture(AnimationImage texture) {
+    private static AnimationImageTexture registerTexture(AnimationImage texture) {
         RenderSystem.assertOnRenderThread();
         Identifier texId = Objects.requireNonNullElseGet(RELEASED_TEXTURES.poll(), () -> PlayerAnimLibMod.id("cmb/texture_" + TEXTURE_COUNTER.getAndIncrement()));
         try {
-            Minecraft.getInstance().getTextureManager().register(texId, AnimationImageTexture.create(texId::toString, texture));
-            return texId;
+            return AnimationImageTexture.register(texId, texture);
         } catch (Throwable t) {
             RELEASED_TEXTURES.add(texId);
             throw t;
@@ -332,10 +332,10 @@ public final class CuboidBoneModel implements BoneModel, ModelBaker, ModelBaker.
         return new TextureAtlasSprite(texId, contents, w, h, 0, 0, 0);
     }
 
-    private static Runnable releaseTexture(Identifier texture) {
+    private static Runnable releaseTexture(AnimationImageTexture texture) {
         return () -> Minecraft.getInstance().execute(() -> {
-            Minecraft.getInstance().getTextureManager().release(texture);
-            RELEASED_TEXTURES.add(texture);
+            texture.close();
+            RELEASED_TEXTURES.add(texture.id());
         });
     }
 }

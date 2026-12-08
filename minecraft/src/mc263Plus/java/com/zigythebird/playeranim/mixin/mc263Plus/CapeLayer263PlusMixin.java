@@ -1,4 +1,4 @@
-package com.zigythebird.playeranim.mixin.v26_3;
+package com.zigythebird.playeranim.mixin.mc263Plus;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.zigythebird.playeranim.accessors.IAvatarAnimationState;
@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(CapeLayer.class)
-public abstract class CapeLayer263Mixin extends RenderLayer<AvatarRenderState, PlayerModel> {
-    public CapeLayer263Mixin(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {
+public abstract class CapeLayer263PlusMixin extends RenderLayer<AvatarRenderState, PlayerModel> {
+    public CapeLayer263PlusMixin(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {
         super(renderer);
     }
 

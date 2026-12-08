@@ -1,4 +1,4 @@
-package com.zigythebird.playeranim.mixin.v26_3;
+package com.zigythebird.playeranim.mixin.mc263Plus;
 
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
-public class ItemInHandLayer263Mixin {
+public class ItemInHandLayer263PlusMixin {
     @Unique
     private final PlayerAnimBone playerAnimLib$rightItem = new PlayerAnimBone("right_item");
     @Unique

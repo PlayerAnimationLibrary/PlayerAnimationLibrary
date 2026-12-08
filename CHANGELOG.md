@@ -1,3 +1,5 @@
+- Support Minecraft 26.1, 26.2, 26.3 and 26.4 with one jar
+- Remove `AnimationArgumentProvider` in favor of version-native resource suggestions (breaking)
 - Custom models for custom bones
 - Migrate to Cloche Graft
 - Bedrock Molang queries, player variables and context

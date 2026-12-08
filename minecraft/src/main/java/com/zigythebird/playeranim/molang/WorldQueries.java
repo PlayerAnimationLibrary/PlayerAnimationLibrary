@@ -25,6 +25,7 @@
 package com.zigythebird.playeranim.molang;
 
 import com.google.j2objc.annotations.J2ObjCIncompatible;
+import com.zigythebird.playeranim.PalVersionCompat;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -65,6 +66,6 @@ final class WorldQueries {
     }
 
     private static Holder<Biome> biome(Avatar avatar) {
-        return avatar.level().getBiome(avatar.blockPosition());
+        return PalVersionCompat.INSTANCE.getBiome(avatar.level(), avatar.blockPosition());
     }
 }

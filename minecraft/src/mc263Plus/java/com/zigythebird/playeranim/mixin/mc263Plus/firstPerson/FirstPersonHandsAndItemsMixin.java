@@ -1,4 +1,4 @@
-package com.zigythebird.playeranim.mixin.v26_3.firstPerson;
+package com.zigythebird.playeranim.mixin.mc263Plus.firstPerson;
 
 import com.zigythebird.playeranim.accessors.IAnimatedAvatar;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
