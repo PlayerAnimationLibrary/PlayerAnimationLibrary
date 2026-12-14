@@ -43,7 +43,8 @@ public class LivingEntityRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V"))
     private boolean filterLayers(RenderLayer layer, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int i, EntityRenderState renderState, float v, float vq) {
         if (renderState instanceof IAvatarAnimationState state && state.playerAnimLib$isFirstPersonPass()) {
-            return layer instanceof PlayerItemInHandLayer || layer instanceof HumanoidArmorLayer<?,?,?>;
+            return layer instanceof PlayerItemInHandLayer
+                    || (layer instanceof HumanoidArmorLayer<?, ?, ?> && state.playerAnimLib$getAnimManager().getFirstPersonConfiguration().isShowArmor());
         }
         return true;
     }
