@@ -121,7 +121,7 @@ public class PlayerAnimationController extends HumanoidAnimationController {
 
     @Override
     public String toString() {
-        return "AnimationController{" +
+        return "PlayerAnimationController{" +
                 "avatar=" + this.avatar.toString() +
                 ", super=" + super.toString() +
                 '}';
