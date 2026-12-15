@@ -1,2 +1,3 @@
 - Fix non-chestplate and disabled armor rendering in first person
 - Fix a crash in animations like Floating Arm that store Molang query values across frames
+- Fix a crash when pausing Flashback replays with TaCZ animations

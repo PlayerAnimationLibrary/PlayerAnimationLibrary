@@ -117,14 +117,17 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
     }
 
     /**
-     * Fade out from current to a new animation
+     * Fade out from current to a new animation.
+     * Repeating a fade in the same direction before its first tick keeps the original source.
      * @param fadeModifier    Fade modifier, use {@link AbstractFadeModifier#standardFadeIn(int, EasingType)} for simple fade.
      * @param newAnimation    New animation, can be null to fade into default state.
      * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
      */
     public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable T newAnimation, boolean fadeFromNothing) {
         if (fadeFromNothing || getAnimation() != null && getAnimation().isActive()) {
-            fadeModifier.setTransitionAnimation(this.getAnimation());
+            if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers)) {
+                fadeModifier.setTransitionAnimation(getAnimation());
+            }
             addModifierLast(fadeModifier);
         }
         this.setAnimation(newAnimation);

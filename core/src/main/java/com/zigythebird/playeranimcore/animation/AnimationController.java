@@ -441,14 +441,15 @@ public abstract class AnimationController implements IAnimation {
 	}
 
 	/**
-	 * Fade out from current to a new animation
+	 * Fade out from current to a new animation.
+	 * Repeating a fade in the same direction before its first tick keeps the original pose.
 	 * @param fadeModifier    Fade modifier, use {@link AbstractFadeModifier#standardFadeIn(int, EasingType)} for simple fade.
 	 * @param newAnimation    The animation you want to play.
 	 * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
 	 */
 	public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable RawAnimation newAnimation, boolean fadeFromNothing) {
 		if (fadeFromNothing || this.isActive()) {
-			if (this.isActive()) {
+			if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers) && this.isActive()) {
 				Map<String, ToggleablePlayerAnimBone> snapshots = new HashMap<>();
 				for (PlayerAnimBone bone : activeBones.values()) {
 					snapshots.put(bone.getName(), new ToggleablePlayerAnimBone(bone));

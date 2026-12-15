@@ -31,8 +31,11 @@ import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.FadeType;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Use with ModifierLayer.
@@ -43,6 +46,23 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
     protected int length;
     protected int time;
     protected float tickDelta;
+
+    /**
+     * Rendering can request a new transition every frame while ticks are paused.
+     * Keep the original source and let the host append the latest fade and relink the chain.
+     */
+    @ApiStatus.Internal
+    public final boolean replaceFadeBeforeFirstTick(List<AbstractModifier> modifiers) {
+        for (int i = modifiers.size() - 1; i >= 0; i--) {
+            if (modifiers.get(i) instanceof AbstractFadeModifier previous
+                    && previous.time == 0 && previous.getFadeType() == getFadeType()) {
+                setTransitionAnimation(previous.transitionAnimation);
+                modifiers.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
 
     public void setTransitionAnimation(@Nullable IAnimation transitionAnimation) {
         this.transitionAnimation = transitionAnimation;
