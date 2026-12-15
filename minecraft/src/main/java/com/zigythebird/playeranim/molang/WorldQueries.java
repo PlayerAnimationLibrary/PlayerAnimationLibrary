@@ -29,6 +29,7 @@ import com.zigythebird.playeranim.PalVersionCompat;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.level.biome.Biome;
@@ -62,7 +63,10 @@ final class WorldQueries {
     }
 
     private static int moonPhase(Avatar avatar) {
-        return avatar.level().environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, avatar.position()).index();
+        // Preview levels can skip the ClientLevel constructor that initializes the attributes.
+        EnvironmentAttributeReader attributes = avatar.level().environmentAttributes();
+        if (attributes == null) attributes = EnvironmentAttributeReader.EMPTY;
+        return attributes.getValue(EnvironmentAttributes.MOON_PHASE, avatar.position()).index();
     }
 
     private static Holder<Biome> biome(Avatar avatar) {
