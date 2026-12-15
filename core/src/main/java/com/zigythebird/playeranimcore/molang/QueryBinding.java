@@ -60,6 +60,14 @@ public class QueryBinding<T> extends MutableObjectBinding implements ExecutionCo
     }
 
     @Override
+    public boolean set(@NotNull String name, @Nullable Value value) {
+        if (blocked()) return false;
+
+        // Capture a bare query's current value. Otherwise v.x = v.x wraps it again on every frame.
+        return super.set(name, value instanceof BoundFunction<?> query ? query.evaluateProperty() : value);
+    }
+
+    @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public @Nullable ObjectProperty getProperty(@NotNull String name) {
         ObjectProperty property = super.getProperty(name);

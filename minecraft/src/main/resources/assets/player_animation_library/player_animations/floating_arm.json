@@ -1,0 +1,31 @@
+{
+    "format_version": "1.8.0",
+    "geckolib_format_version": 2,
+    "animations": {
+        "floating_arm": {
+            "animation_length": 3600.0,
+            "loop": true,
+            "player_animation_library": {
+                "name": "Floating Arm",
+                "author": "Antigravity",
+                "description": "Leaves the right arm floating in world space while you walk around",
+                "bages": [],
+                "uuid": "019b18a0-7f00-7000-8000-000000000001"
+            },
+            "bones": {
+                "right_arm": {
+                    "position": {
+                        "vector": [
+                            "t.reset = (v.fa_init == 0) || (q.anim_time < v.fa_at) || ((q.life_time - v.fa_lt) > 0.25); v.fa_init = 1; v.fa_at = q.anim_time; v.fa_lt = q.life_time; t.sc = q.scale > 0 ? q.scale : 1; t.s = 16 / (0.9375 * t.sc); t.a = q.body_y_rotation; t.ca = math.cos(t.a); t.sa = math.sin(t.a); t.cx = q.position(0) - 5 * t.ca / t.s; t.cy = q.position(1) + 22 / t.s; t.cz = q.position(2) - 5 * t.sa / t.s; v.fa_x = t.reset ? t.cx : v.fa_x; v.fa_y = t.reset ? t.cy : v.fa_y; v.fa_z = t.reset ? t.cz : v.fa_z; v.fa_yaw = t.reset ? t.a : v.fa_yaw; t.dx = (v.fa_x - t.cx) * t.s; t.dy = (v.fa_y - t.cy) * t.s; t.dz = (v.fa_z - t.cz) * t.s; v.fa_ly = t.dy; v.fa_lz = t.dx * t.sa - t.dz * t.ca; return t.dx * t.ca + t.dz * t.sa;",
+                            "v.fa_ly",
+                            "v.fa_lz"
+                        ]
+                    },
+                    "rotation": {
+                        "vector": [0, "v.fa_yaw - q.body_y_rotation", 0]
+                    }
+                }
+            }
+        }
+    }
+}
