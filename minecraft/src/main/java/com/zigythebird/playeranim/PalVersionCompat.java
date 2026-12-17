@@ -3,6 +3,7 @@ package com.zigythebird.playeranim;
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.math.Axis;
 import com.zigythebird.playeranim.animation.cmm.BoneModel;
@@ -69,6 +70,8 @@ public interface PalVersionCompat extends AdvancedService {
     ArgumentType<UUID> uuidArgument();
 
     ArgumentType<Integer> integerArgument(int min, int max);
+
+    int getInteger(CommandContext<?> context, String name);
 
     <T> SuggestionProvider<T> suggestResources(Supplier<Iterable<Identifier>> resources);
 

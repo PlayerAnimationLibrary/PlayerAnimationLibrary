@@ -2,6 +2,7 @@ package com.zigythebird.playeranim.v26_4;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -61,6 +62,11 @@ public final class Pal26_4VersionCompat extends AbstractPal263PlusCompat {
     @Override
     public ArgumentType<Integer> integerArgument(int min, int max) {
         return IntegerArgument.integer(min, max);
+    }
+
+    @Override
+    public int getInteger(CommandContext<?> context, String name) {
+        return IntegerArgument.getInteger(context, name);
     }
 
     @Override

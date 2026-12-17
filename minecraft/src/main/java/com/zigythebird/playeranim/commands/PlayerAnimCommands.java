@@ -2,7 +2,6 @@ package com.zigythebird.playeranim.commands;
 
 import com.google.j2objc.annotations.J2ObjCIncompatible;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -75,7 +74,7 @@ public class PlayerAnimCommands {
 
     private static int executeLegacy(CommandContext<CommandSourceStack> context) {
         Animation animation = Objects.requireNonNull(PlayerAnimResources.getAnimation(IdentifierArgument.getId(context, "animationID")));
-        int version = IntegerArgumentType.getInteger(context, "version");
+        int version = PalVersionCompat.INSTANCE.getInteger(context, "version");
 
         ByteBuf byteBuffer = Unpooled.buffer(LegacyAnimationBinary.calculateSize(animation, version));
         LegacyAnimationBinary.write(animation, byteBuffer, version);
@@ -91,7 +90,7 @@ public class PlayerAnimCommands {
 
     private static int executeBinary(CommandContext<CommandSourceStack> context) {
         Animation animation = Objects.requireNonNull(PlayerAnimResources.getAnimation(IdentifierArgument.getId(context, "animationID")));
-        int version = IntegerArgumentType.getInteger(context, "version");
+        int version = PalVersionCompat.INSTANCE.getInteger(context, "version");
 
         ByteBuf byteBuf = Unpooled.buffer();
         AnimationBinary.write(byteBuf, version, animation);
