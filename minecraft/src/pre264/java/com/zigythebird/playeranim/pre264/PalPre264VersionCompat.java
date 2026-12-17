@@ -2,6 +2,7 @@ package com.zigythebird.playeranim.pre264;
 
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.zigythebird.playeranim.PalVersionCompat;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -30,6 +31,11 @@ public interface PalPre264VersionCompat extends PalVersionCompat {
     @Override
     default ArgumentType<Integer> integerArgument(int min, int max) {
         return IntegerArgumentType.integer(min, max);
+    }
+
+    @Override
+    default int getInteger(CommandContext<?> context, String name) {
+        return IntegerArgumentType.getInteger(context, name);
     }
 
     @Override
