@@ -32,6 +32,13 @@ public class QueryBinding<T> extends MutableObjectBinding implements ExecutionCo
     }
 
     @Override
+    public boolean set(@NotNull String name, @Nullable Value value) {
+        if (blocked()) return false;
+
+        return super.set(name, value);
+    }
+
+    @Override
     public T entity() {
         return this.entity;
     }

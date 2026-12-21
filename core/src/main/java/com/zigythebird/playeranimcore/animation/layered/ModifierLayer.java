@@ -115,8 +115,10 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
      */
     public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable T newAnimation, boolean fadeFromNothing) {
         if (fadeFromNothing || getAnimation() != null && getAnimation().isActive()) {
-            fadeModifier.setTransitionAnimation(this.getAnimation());
-            addModifierLast(fadeModifier);
+            if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers)) {
+                fadeModifier.setTransitionAnimation(this.getAnimation());
+                addModifierLast(fadeModifier);
+            }
         }
         this.setAnimation(newAnimation);
     }

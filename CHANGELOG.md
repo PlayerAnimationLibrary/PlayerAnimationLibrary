@@ -1,2 +1,4 @@
-- Backport Bezier functionality from 26.1+  
-- Fixed an issue where some MoLang queries combined with the speed modifier caused a crash.
+- Fix non-chestplate and disabled armor rendering in first person
+- Fix a crash in animations like Floating Arm that store Molang query values across frames
+- Fix a crash when pausing Flashback replays with TaCZ animations
+- Added the ability to get a snapshot of specific bones or even the whole animation playing on AnimationController

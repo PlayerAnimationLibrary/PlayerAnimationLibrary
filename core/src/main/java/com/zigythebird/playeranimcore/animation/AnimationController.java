@@ -436,13 +436,9 @@ public abstract class AnimationController implements IAnimation {
 	 * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
 	 */
 	public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable RawAnimation newAnimation, boolean fadeFromNothing) {
-		if (fadeFromNothing || this.isActive()) {
+		if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers) && fadeFromNothing || this.isActive()) {
 			if (this.isActive()) {
-				Map<String, AdvancedBoneSnapshot> snapshots = new HashMap<>();
-				for (PlayerAnimBone bone : activeBones.values()) {
-					snapshots.put(bone.getName(), new AdvancedBoneSnapshot(bone));
-				}
-				fadeModifier.setTransitionAnimation(new AnimationSnapshot(snapshots));
+				fadeModifier.setTransitionAnimation(this.getAnimationSnapshot());
 			}
 			addModifierLast(fadeModifier);
 		}
@@ -459,6 +455,23 @@ public abstract class AnimationController implements IAnimation {
 
 	public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable Animation newAnimation) {
 		replaceAnimationWithFade(fadeModifier, newAnimation, true);
+	}
+
+	@Nullable
+	public BoneSnapshot getBoneSnapshot(String bone) {
+		if (this.activeBones.containsKey(bone))
+			return new AdvancedBoneSnapshot(this.activeBones.get(bone));
+		if (this.pivotBones.containsKey(bone))
+			return this.pivotBones.get(bone).saveSnapshot();
+		return null;
+	}
+
+	public AnimationSnapshot getAnimationSnapshot() {
+		Map<String, AdvancedBoneSnapshot> snapshots = new HashMap<>();
+		for (PlayerAnimBone bone : this.activeBones.values()) {
+			snapshots.put(bone.getName(), new AdvancedBoneSnapshot(bone));
+		}
+		return new AnimationSnapshot(snapshots);
 	}
 
 	/**
