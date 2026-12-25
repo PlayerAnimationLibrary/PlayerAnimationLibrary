@@ -17,9 +17,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * The animation data collection for a given player instance
+ * The animation data collection for a given avatar instance
  * <p>
- * Generally speaking, a single working-instance of a player will have a single instance of {@code PlayerAnimManager} associated with it
+ * Generally speaking, a single working-instance of an avatar will have a single instance of {@code AvatarAnimManager} associated with it
  */
 @J2ObjCIncompatible
 public class AvatarAnimManager extends AnimationStack {
@@ -29,7 +29,6 @@ public class AvatarAnimManager extends AnimationStack {
 	private boolean isFirstTick = true;
 	private float tickDelta;
 	private float firstPersonTransitionProgress = 0;
-	private boolean firstPersonTransitioningToPAL;
 
 	public AvatarAnimManager(Avatar avatar) {
 		this.avatar = avatar;
@@ -38,12 +37,12 @@ public class AvatarAnimManager extends AnimationStack {
     /**
 	 * Tick and apply transformations to the model based on the current state of the {@link com.zigythebird.playeranimcore.animation.layered.AnimationContainer}
 	 *
-	 * @param playerAnimManager The PlayerAnimManager instance being used for this animation processor
 	 * @param state	            An {@link AnimationData} instance applied to this render frame
 	 */
-	public void tickAnimation(AnimationStack playerAnimManager, AnimationData state) {
-		playerAnimManager.getLayers().removeIf(pair -> pair.right() == null || pair.right().canRemove());
-		for (Pair<Integer, IAnimation> pair : playerAnimManager.getLayers()) {
+	@ApiStatus.Internal
+	public void tickAnimation(AnimationData state) {
+		this.getLayers().removeIf(pair -> pair.right() == null || pair.right().canRemove());
+		for (Pair<Integer, IAnimation> pair : this.getLayers()) {
 			IAnimation animation = pair.right();
 
 			if (animation.isActive())
@@ -76,10 +75,6 @@ public class AvatarAnimManager extends AnimationStack {
 		return firstPersonTransitionProgress;
 	}
 
-	public boolean isFirstPersonTransitioningToPAL() {
-		return firstPersonTransitioningToPAL;
-	}
-
 	/**
 	 * If you touch this, you're a horrible person.
 	 */
@@ -94,26 +89,26 @@ public class AvatarAnimManager extends AnimationStack {
 		RenderUtil.translatePartToBone(part, bone, initialPose);
 	}
 
+	@ApiStatus.Internal
 	public void handleAnimations(float partialTick, boolean fullTick, boolean isFirstPersonPass) {
 		Vec3 velocity = avatar.getDeltaMovement();
 
-		AvatarAnimManager animatableManager = ((IAnimatedAvatar)avatar).playerAnimLib$getAnimManager();
 		int currentTick = avatar.tickCount;
 
 		float currentFrameTime = currentTick + partialTick;
 
 		AnimationData animationData = new AnimationData((float) ((Math.abs(velocity.x) + Math.abs(velocity.z)) / 2f), partialTick, isFirstPersonPass);
 
-		if (fullTick) animatableManager.tick(animationData.copy());
+		if (fullTick) this.tick(animationData.copy());
 
-		if (!animatableManager.isFirstTick() && currentFrameTime == animatableManager.getLastUpdateTime())
+		if (!this.isFirstTick() && currentFrameTime == this.getLastUpdateTime())
 			return;
 
 		if (!Minecraft.getInstance().isPaused()) {
-			animatableManager.updatedAt(currentFrameTime);
+			this.updatedAt(currentFrameTime);
 		}
 
-		this.tickAnimation(animatableManager, animationData);
+		this.tickAnimation(animationData);
 	}
 
 	public Avatar getAvatar() {
@@ -131,11 +126,9 @@ public class AvatarAnimManager extends AnimationStack {
 			float step = 1.0f / firstPersonTransitionLength;
 			if (firstPersonTransitionProgress < target) {
 				firstPersonTransitionProgress += step;
-				firstPersonTransitioningToPAL = true;
 				if (firstPersonTransitionProgress > target) firstPersonTransitionProgress = target;
 			} else if (firstPersonTransitionProgress > target) {
 				firstPersonTransitionProgress -= step;
-				firstPersonTransitioningToPAL = false;
 				if (firstPersonTransitionProgress < target) firstPersonTransitionProgress = target;
 			}
 		}
