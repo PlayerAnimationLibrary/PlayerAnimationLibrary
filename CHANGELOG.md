@@ -1,3 +1,3 @@
-- Fix non-chestplate and disabled armor rendering in first person
-- Fix a crash in animations like Floating Arm that store Molang query values across frames
-- Fix a crash when pausing Flashback replays with TaCZ animations
+- Fix looped and chained animations falling behind the clock and their sound
+- Fix a chained animation showing its first frame and playing its sounds again before the next one
+- Fix an animation started by a state handler showing its first frame at the tick of the previous one

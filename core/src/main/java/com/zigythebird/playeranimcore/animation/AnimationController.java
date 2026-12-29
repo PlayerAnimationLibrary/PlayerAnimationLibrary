@@ -521,9 +521,10 @@ public abstract class AnimationController implements IAnimation {
 	 */
 	@AutoreleasePool
 	public void process(AnimationData state) {
-		float adjustedTick = Math.max(0.0F, state.getPartialTick() + this.startAnimFrom + tick);
-
 		PlayState playState = handleAnimation(state);
+
+		// The handler may have triggered another animation, whose tick is not that of the loaded one
+		if (playState != PlayState.STOP && this.triggeredAnimation != null) setAnimation(this.triggeredAnimation, this.startAnimFrom);
 
 		if (playState == PlayState.STOP || (this.currentAnimation == null && this.animationQueue.isEmpty())) {
 			this.animationState = State.STOPPED;
@@ -532,7 +533,7 @@ public abstract class AnimationController implements IAnimation {
 		}
 
 		if (getAnimationState() == State.RUNNING) {
-			processCurrentAnimation(adjustedTick, state);
+			processCurrentAnimation(Math.max(0.0F, state.getPartialTick() + this.startAnimFrom + this.tick), state);
 		}
 	}
 
@@ -566,17 +567,17 @@ public abstract class AnimationController implements IAnimation {
 		}
 		Animation animation = queued.animation();
 
-		if (adjustedTick >= animation.length()) {
+		while (adjustedTick >= animation.length()) {
 			this.playedThrough = true;
 			if (queued.loopType().shouldPlayAgain(this, animation)) {
 				if (this.animationState != State.PAUSED) {
 					this.tick = 0;
-					this.startAnimFrom = queued.loopType().restartFromTick(this, animation);
-					adjustedTick = this.startAnimFrom;
-					this.startAnimFrom -= animationData.getPartialTick();
+					adjustedTick = getTickAfterWrap(adjustedTick, animation.length(), queued.loopType().restartFromTick(this, animation));
+					this.startAnimFrom = adjustedTick - animationData.getPartialTick();
 					resetEventKeyFrames();
 					this.isLoopStarted = true;
 				}
+				break; // A loop returning to its own end stays there
 			} else {
 				QueuedAnimation nextAnimation = this.animationQueue.peek();
 
@@ -595,17 +596,18 @@ public abstract class AnimationController implements IAnimation {
 					return;
 				} else {
 					this.animationState = State.RUNNING;
+					adjustedTick -= animation.length();
 					this.tick = 0;
-					this.startAnimFrom = -animationData.getPartialTick();
-					adjustedTick = 0;
+					this.startAnimFrom = adjustedTick - animationData.getPartialTick();
 					this.currentAnimation = this.animationQueue.poll();
 					queued = this.currentAnimation;
 					setupNewAnimation();
+					if (queued == null) return;
+					animation = queued.animation();
 				}
 			}
 		}
 
-		if (queued == null) return;
 		for (PlayerAnimBone bone : this.bones.values()) {
 			bone.setToInitialPose();
 		}
@@ -665,6 +667,14 @@ public abstract class AnimationController implements IAnimation {
 				this.customKeyframeHandler, CustomKeyFrameEvents.CUSTOM_INSTRUCTION_KEYFRAME_EVENT.invoker(),
 				adjustedTick, animationData
 		);
+	}
+
+	/**
+	 * What a frame ran past the end belongs to the next pass, or the loop falls behind the clock at every wrap
+	 */
+	private static float getTickAfterWrap(float tick, float length, float returnToTick) {
+		float loopLength = length - returnToTick;
+		return loopLength > 0 ? returnToTick + (tick - length) % loopLength : returnToTick;
 	}
 
 	protected void applyCustomPivotPoints() {
