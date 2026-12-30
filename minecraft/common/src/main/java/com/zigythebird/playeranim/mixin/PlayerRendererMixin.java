@@ -59,8 +59,8 @@ public abstract class PlayerRendererMixin {
                 float headYaw = player.getViewYRot(tickDelta);
                 if (animationPlayer.isFirstPersonFollowsCamera()) {
                     poseStack.translate(0.0F, player.getEyeHeight(), 0.0F);
-                    poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
                     poseStack.mulPose(Axis.YP.rotationDegrees(bodyYaw - headYaw));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
                     poseStack.translate(0.0F, -player.getEyeHeight(), 0.0F);
                 }
             }
