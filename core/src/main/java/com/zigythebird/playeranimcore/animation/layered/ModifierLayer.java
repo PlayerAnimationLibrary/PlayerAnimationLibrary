@@ -8,6 +8,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.bones.CustomBone;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.easing.EasingType;
+import com.zigythebird.playeranimcore.enums.FadeType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -124,10 +125,13 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
      * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
      */
     public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable T newAnimation, boolean fadeFromNothing) {
-        if (fadeFromNothing || getAnimation() != null && getAnimation().isActive()) {
-            if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers)) {
-                fadeModifier.setTransitionAnimation(getAnimation());
-            }
+        if (fadeModifier.getFadeType() == FadeType.FADE_OUT)
+				throw new IllegalArgumentException("Gave fade-out abstract fade modifier, when fade-in expected in method stopWithFade.");
+
+        boolean animIsActive = getAnimation() != null && getAnimation().isActive();
+        if (fadeFromNothing || animIsActive) {
+            if (animIsActive)
+                fadeModifier.internalSetTransitionAnim(this.modifiers, getAnimation(), null);
             addModifierLast(fadeModifier);
         }
         this.setAnimation(newAnimation);

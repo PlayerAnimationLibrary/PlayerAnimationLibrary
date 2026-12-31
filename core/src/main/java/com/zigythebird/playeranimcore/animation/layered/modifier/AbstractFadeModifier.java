@@ -27,6 +27,7 @@ package com.zigythebird.playeranimcore.animation.layered.modifier;
 import com.zigythebird.playeranimcore.PlayerAnimLib;
 import com.zigythebird.playeranimcore.animation.AnimationController;
 import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.animation.layered.AnimationContainer;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.easing.EasingType;
@@ -35,33 +36,55 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
- * Use with ModifierLayer.
- * Set an animation as a fade from.
- * length in ticks
+ * Use with a ModifierLayer, or AnimationController, via the replaceAnimationWithFade method.
+ * Length is in ticks.
  */
 public abstract class AbstractFadeModifier extends AbstractModifier {
     protected int length;
     protected int time;
     protected float tickDelta;
+    protected float startFrom;
+    // IDK why someone would add the modifier themselves, outside of fade out modifiers, but I won't mess with people's shit
+    protected boolean addedByParent;
+    protected boolean hasEverTicked;
 
-    /**
-     * Rendering can request a new transition every frame while ticks are paused.
-     * Keep the original source and let the host append the latest fade and relink the chain.
-     */
     @ApiStatus.Internal
-    public final boolean replaceFadeBeforeFirstTick(List<AbstractModifier> modifiers) {
+    public final void internalSetTransitionAnim(List<AbstractModifier> modifiers, IAnimation transitionAnim, @Nullable Collection<String> possibleBoneValues) {
         for (int i = modifiers.size() - 1; i >= 0; i--) {
-            if (modifiers.get(i) instanceof AbstractFadeModifier previous
-                    && previous.time == 0 && previous.getFadeType() == getFadeType()) {
-                setTransitionAnimation(previous.transitionAnimation);
+            if (modifiers.get(i) instanceof AbstractFadeModifier previous && previous.isAddedByParent()) {
+                if (previous.hasEverTicked()) {
+                   InternalConstLerpLayer constLerpLayer = fadeToConst(previous, possibleBoneValues);
+                    constLerpLayer.setAnim(transitionAnim);
+                    transitionAnim = constLerpLayer;
+                }
+                else
+                    this.transitionAnimation = previous.transitionAnimation;
                 modifiers.remove(i);
-                return true;
+                break;
             }
         }
-        return false;
+
+        this.setTransitionAnimation(transitionAnim);
+    }
+
+    public boolean hasEverTicked() {
+        return this.hasEverTicked;
+    }
+
+    public boolean isAddedByParent() {
+        return addedByParent;
+    }
+
+    @ApiStatus.Internal
+    public void setAddedByParent() {
+        this.addedByParent = true;
     }
 
     public void setTransitionAnimation(@Nullable IAnimation transitionAnimation) {
@@ -86,12 +109,16 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
 
     @Override
     public boolean canRemove() {
-        return getFadeType() == FadeType.FADE_IN && calculateProgress(tickDelta, null) >= 1;
+        return getFadeType() == FadeType.FADE_IN && (calculateProgress(null) >= 1 || !super.isActive());
     }
 
     @Override
     public void setupAnim(AnimationData state) {
         super.setupAnim(state);
+        if (!this.hasEverTicked) {
+            this.startFrom = -state.getPartialTick();
+            this.hasEverTicked = true;
+        }
         if (transitionAnimation != null) transitionAnimation.setupAnim(state);
         tickDelta = state.getPartialTick();
     }
@@ -100,27 +127,32 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
     public void tick(AnimationData state) {
         super.tick(state);
         if (transitionAnimation != null) transitionAnimation.tick(state);
-        this.time++;
+        if (!this.hasEverTicked)
+            this.hasEverTicked = true;
+        else
+            this.time++;
     }
 
     @Override
     public void get3DTransform(@NotNull PlayerAnimBone bone) {
-        if (calculateProgress(tickDelta, bone.getName()) > 1) {
+        if (calculateProgress(bone.getName()) > 1) {
             super.get3DTransform(bone);
             return;
         }
-        PlayerAnimBone copy2 = new PlayerAnimBone(bone.getName());
-        copy2.copyOtherBone(bone);
-        super.get3DTransform(copy2);
-        float a = getAlpha(copy2.getName(), calculateProgress(tickDelta, bone.getName()));
-        if (getFadeType() == FadeType.FADE_IN) {
-            if (transitionAnimation != null && transitionAnimation.isActive()) transitionAnimation.get3DTransform(bone);
+        PlayerAnimBone copy = new PlayerAnimBone(bone);
+        super.get3DTransform(copy);
+        float alpha = getAlpha(copy.getName(), calculateProgress(bone.getName()));
+        if (getFadeType() == FadeType.FADE_IN && transitionAnimation != null && transitionAnimation.isActive()) {
+            transitionAnimation.get3DTransform(bone);
         }
-        bone.scale(1 - a).add(copy2.scale(a));
+        bone.lerp(copy, alpha);
     }
 
-    protected float calculateProgress(float f, String boneName) {
-        float actualTime = time + f;
+    public float calculateProgress(String boneName) {
+        return calculateProgress(this.time + this.tickDelta + this.startFrom, boneName);
+    }
+
+    public float calculateProgress(float actualTime, String boneName) {
         if (getFadeType() == FadeType.FADE_IN) return actualTime / length;
         float endTime = getEndTime(boneName);
         if (actualTime >= endTime) return 0;
@@ -134,12 +166,12 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
      * @param progress  animation progress, float between 0 and 1
      * @return alpha, float between 0 and 1, lower value means less visible from animation
      */
-    protected abstract float getAlpha(String boneName, float progress);
+    public abstract float getAlpha(String boneName, float progress);
 
     /**
      * Whether this modifier is for fading into an animation or out of it.
      */
-    protected abstract FadeType getFadeType();
+    public abstract FadeType getFadeType();
 
     /**
      * Gets the time when the animation is supposed to end, only called when fading out.
@@ -205,12 +237,12 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
     public static AbstractFadeModifier standardFade(int length, EasingType ease, @Nullable Float easingVariable, FadeType fadeType) {
         return new AbstractFadeModifier(length) {
             @Override
-            protected float getAlpha(String boneName, float progress) {
+            public float getAlpha(String boneName, float progress) {
                 return ease.buildTransformer(easingVariable).apply(progress);
             }
 
             @Override
-            protected FadeType getFadeType() {
+            public FadeType getFadeType() {
                 return fadeType;
             }
         };
@@ -225,12 +257,12 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
     public static AbstractFadeModifier functionalFade(int length, EasingFunction function, FadeType fadeType) {
         return new AbstractFadeModifier(length) {
             @Override
-            protected float getAlpha(String boneName, float progress) {
+            public float getAlpha(String boneName, float progress) {
                 return function.ease(boneName, progress);
             }
 
             @Override
-            protected FadeType getFadeType() {
+            public FadeType getFadeType() {
                 return fadeType;
             }
         };
@@ -248,5 +280,37 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
                 ", length=" + length +
                 ", transitionAnimation=" + transitionAnimation +
                 '}';
+    }
+
+    public static InternalConstLerpLayer fadeToConst(AbstractFadeModifier fade, @Nullable Collection<String> possibleBoneValues) {
+        InternalConstLerpLayer constLerpLayer = new InternalConstLerpLayer();
+        if (possibleBoneValues == null)
+            constLerpLayer.boneNameToAlpha = name -> fade.getAlpha(name, fade.calculateProgress(name));
+        else {
+            Map<String, Float> map = new HashMap<>();
+            for (String name : possibleBoneValues)
+                map.put(name, fade.getAlpha(name, fade.calculateProgress(name)));
+            constLerpLayer.boneNameToAlpha = name -> map.getOrDefault(name, 1f);
+        }
+        constLerpLayer.transitionAnimation = fade.transitionAnimation;
+        return constLerpLayer;
+    }
+
+    public static class InternalConstLerpLayer extends AnimationContainer<IAnimation> {
+        public Function<String, Float> boneNameToAlpha;
+        public IAnimation transitionAnimation;
+
+        @Override
+        public void get3DTransform(@NotNull PlayerAnimBone bone) {
+            if (boneNameToAlpha == null)
+                return;
+            float alpha = boneNameToAlpha.apply(bone.getName());
+            PlayerAnimBone copy = new PlayerAnimBone(bone);
+            super.get3DTransform(copy);
+            if (transitionAnimation != null && transitionAnimation.isActive()) {
+                transitionAnimation.get3DTransform(bone);
+            }
+            bone.lerp(copy, alpha);
+        }
     }
 }
