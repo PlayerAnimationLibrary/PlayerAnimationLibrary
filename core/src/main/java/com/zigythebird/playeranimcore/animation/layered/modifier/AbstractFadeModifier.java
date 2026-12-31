@@ -60,12 +60,12 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
         for (int i = modifiers.size() - 1; i >= 0; i--) {
             if (modifiers.get(i) instanceof AbstractFadeModifier previous && previous.isAddedByParent()) {
                 if (previous.hasEverTicked()) {
-                   InternalConstLerpLayer constLerpLayer = fadeToConst(previous, possibleBoneValues);
+                    InternalConstLerpLayer constLerpLayer = fadeToConst(previous, possibleBoneValues);
                     constLerpLayer.setAnim(transitionAnim);
                     transitionAnim = constLerpLayer;
                 }
                 else
-                    this.transitionAnimation = previous.transitionAnimation;
+                    transitionAnim = previous.transitionAnimation;
                 modifiers.remove(i);
                 break;
             }
@@ -109,7 +109,7 @@ public abstract class AbstractFadeModifier extends AbstractModifier {
 
     @Override
     public boolean canRemove() {
-        return getFadeType() == FadeType.FADE_IN && (calculateProgress(null) >= 1 || !super.isActive());
+        return getFadeType() == FadeType.FADE_IN && (calculateProgress(null) >= 1 || !host.isActive());
     }
 
     @Override

@@ -54,13 +54,17 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
 
     @Override
     public void tick(AnimationData state) {
+        IAnimation top = getTopAnimation();
+        if (top != null) top.tick(state);
+        removeFinishedModifiers();
+    }
+
+    public void removeFinishedModifiers() {
         for (int i = 0; i < modifiers.size(); i++) {
             if (modifiers.get(i).canRemove()) {
                 removeModifier(i--);
             }
         }
-        IAnimation top = getTopAnimation();
-        if (top != null) top.tick(state);
     }
 
     public void addModifier(@NotNull AbstractModifier modifier, int idx) {
@@ -132,6 +136,7 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
         if (fadeFromNothing || animIsActive) {
             if (animIsActive)
                 fadeModifier.internalSetTransitionAnim(this.modifiers, getAnimation(), null);
+            fadeModifier.setAddedByParent();
             addModifierLast(fadeModifier);
         }
         this.setAnimation(newAnimation);
@@ -172,6 +177,7 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
     public void setupAnim(AnimationData state) {
         IAnimation top = getTopAnimation();
         if (top != null) top.setupAnim(state);
+        removeFinishedModifiers();
     }
 
     @Override

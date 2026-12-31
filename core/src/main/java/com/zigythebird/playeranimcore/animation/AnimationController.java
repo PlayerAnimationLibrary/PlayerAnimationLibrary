@@ -1121,6 +1121,8 @@ public abstract class AnimationController implements IAnimation {
 			}
 		}
 
+		removeFinishedModifiers();
+
 		// Not in process(), which a stopped controller no longer gets
 		if (this.animationState == State.STOPPED && !this.pivotBones.isEmpty()) {
 			for (CustomBone bone : this.pivotBones.values()) bone.close();
@@ -1131,12 +1133,6 @@ public abstract class AnimationController implements IAnimation {
 	@Override
 	public void setupAnim(AnimationData state) {
 		this.animationData = state;
-
-		for (int i = 0; i < modifiers.size(); i++) {
-			if (modifiers.get(i).canRemove()) {
-				removeModifier(i--);
-			}
-		}
 
 		if (this.fadeOutAnim != null) {
 			boolean canRemoveFadeOutAnim = this.fadeOutAnim.calculateProgress(null) >= 1;
@@ -1161,6 +1157,16 @@ public abstract class AnimationController implements IAnimation {
 		if (!modifiers.isEmpty())
 			modifiers.getFirst().setupAnim(state);
 		else process(state);
+
+		removeFinishedModifiers();
+	}
+
+	public void removeFinishedModifiers() {
+		for (int i = 0; i < modifiers.size(); i++) {
+			if (modifiers.get(i).canRemove()) {
+				removeModifier(i--);
+			}
+		}
 	}
 
 	public Vec3f getBonePosition(String name) {
