@@ -20,6 +20,9 @@ public class PlayerAnimBoneWithPerValueConstLerp extends PlayerAnimBone {
     public Float rotYLerpAlpha = null;
     public Float rotZLerpAlpha = null;
 
+    @Deprecated(forRemoval = true)
+    public Float bendLerpAlpha = null;
+
     public PlayerAnimBoneWithPerValueConstLerp(AdvancedPlayerAnimBone bone, float animTime, Animation animation) {
         super(bone);
 
@@ -43,6 +46,9 @@ public class PlayerAnimBoneWithPerValueConstLerp extends PlayerAnimBone {
             this.rotYLerpAlpha = getLerpAlpha(bone.rotYTransitionLength, animTime, animation, TransformType.ROTATION, Axis.Y);
         if (bone.rotZEnabled)
             this.rotZLerpAlpha = getLerpAlpha(bone.rotZTransitionLength, animTime, animation, TransformType.ROTATION, Axis.Z);
+
+        if (bone.bendEnabled)
+            this.bend = getLerpAlpha(bone.bendTransitionLength, animTime, animation, TransformType.BEND, Axis.Y);
     }
     
     private Float getLerpAlpha(Float transitionLength, float animTime, Animation animation, TransformType type, Axis axis) {
@@ -85,5 +91,8 @@ public class PlayerAnimBoneWithPerValueConstLerp extends PlayerAnimBone {
             bone.rotation.y = MochaMath.lerp(bone.rotation.y, this.rotation.y, this.rotYLerpAlpha);
         if (this.rotZLerpAlpha != null)
             bone.rotation.z = MochaMath.lerp(bone.rotation.z, this.rotation.z, this.rotZLerpAlpha);
+
+        if (this.bendLerpAlpha != null)
+            bone.bend = MochaMath.lerp(bone.bend, this.bend, this.bend);
     }
 }
