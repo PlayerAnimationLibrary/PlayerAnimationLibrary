@@ -8,10 +8,13 @@ import com.zigythebird.playeranimcore.animation.keyframe.KeyframeStack;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.Axis;
 import com.zigythebird.playeranimcore.enums.TransformType;
+import com.zigythebird.playeranimcore.math.MathHelper;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Vector3f;
 
 import java.util.List;
+
+import static com.zigythebird.playeranimcore.enums.TransformType.*;
 
 /**
  * This is the object that is directly modified by animations to handle movement
@@ -142,7 +145,7 @@ public class PlayerAnimBone {
 			this.scale.z = beginOrEndTickLerp(scale.z, bone.scale.z, bone.scaleZTransitionLength, animTime, animation, TransformType.SCALE, Axis.Z);
 
 		if (bone.bendEnabled)
-			this.bend = beginOrEndTickLerp(bend, bone.bend, bone.bendTransitionLength, animTime, animation, TransformType.BEND, Axis.Y);
+			this.bend = beginOrEndTickLerp(bend, bone.bend, bone.bendTransitionLength, animTime, animation, BEND, Axis.Y);
 	}
 
 	private float beginOrEndTickLerp(float startValue, float endValue, Float transitionLength, float animTime, Animation animation, TransformType type, Axis axis) {
@@ -152,30 +155,50 @@ public class PlayerAnimBone {
 			startValue = endValue;
 			endValue = temp;
 
-			if (transitionLength == null) transitionLength = animation.length() - (float) animation.data().getRaw(ExtraAnimationData.END_TICK_KEY);
-
-			if (animation.data().has(ExtraAnimationData.EASING_BEFORE_KEY) && !(boolean) animation.data().getRaw(ExtraAnimationData.EASING_BEFORE_KEY)) {
-				BoneAnimation boneAnimation = animation.getBone(getName());
-				KeyframeStack keyframeStack = boneAnimation == null ? null : switch (type) {
-					case BEND -> {
-						List<Keyframe> bendKeyFrames = boneAnimation.bendKeyFrames();
-						if (!bendKeyFrames.isEmpty()) easingType = bendKeyFrames.getLast().easingType();
-						yield null;
-					}
-					case ROTATION -> boneAnimation.rotationKeyFrames();
-					case SCALE -> boneAnimation.scaleKeyFrames();
-					case POSITION -> boneAnimation.positionKeyFrames();
-				};
-				if (keyframeStack != null) {
-					List<Keyframe> keyFrames = keyframeStack.getKeyFramesForAxis(axis);
-					if (!keyFrames.isEmpty()) easingType = keyFrames.getLast().easingType();
-				}
-			}
-			if (easingType == EasingType.BEZIER || easingType == EasingType.CATMULLROM)
-				easingType = EasingType.EASE_IN_OUT_SINE;
+			transitionLength = getBeginOrEndTickTransitionLength(transitionLength, animation);
+			easingType = getBeginOrEndTickEasingType(animation, type, axis);
 		}
 		if (transitionLength == null) return endValue;
 		return easingType.apply(startValue, endValue, animTime / transitionLength);
+	}
+
+	protected float getBeginOrEndTickTransitionLength(Float transitionLength, Animation animation) {
+		if (transitionLength == null) transitionLength = animation.length() - (float) animation.data().getRaw(ExtraAnimationData.END_TICK_KEY);
+		return transitionLength;
+	}
+
+	protected EasingType getBeginOrEndTickEasingType(Animation animation, TransformType type, Axis axis) {
+		EasingType easingType = EasingType.EASE_IN_OUT_SINE;
+
+		if (animation.data().has(ExtraAnimationData.EASING_BEFORE_KEY) && !(boolean) animation.data().getRaw(ExtraAnimationData.EASING_BEFORE_KEY)) {
+			BoneAnimation boneAnimation = animation.getBone(getName());
+			KeyframeStack keyframeStack = boneAnimation == null ? null : switch (type) {
+				case BEND -> {
+					List<Keyframe> bendKeyFrames = boneAnimation.bendKeyFrames();
+					if (!bendKeyFrames.isEmpty()) easingType = bendKeyFrames.getLast().easingType();
+					yield null;
+				}
+				case ROTATION -> boneAnimation.rotationKeyFrames();
+				case SCALE -> boneAnimation.scaleKeyFrames();
+				case POSITION -> boneAnimation.positionKeyFrames();
+			};
+			if (keyframeStack != null) {
+				List<Keyframe> keyFrames = keyframeStack.getKeyFramesForAxis(axis);
+				if (!keyFrames.isEmpty()) easingType = keyFrames.getLast().easingType();
+			}
+		}
+		if (easingType == EasingType.BEZIER || easingType == EasingType.CATMULLROM)
+			easingType = EasingType.EASE_IN_OUT_SINE;
+		return easingType;
+	}
+
+	public PlayerAnimBone lerp(PlayerAnimBone lerpingTo, float alpha) {
+		this.position.lerp(lerpingTo.position, alpha);
+		this.rotation.lerp(lerpingTo.rotation, alpha);
+		this.scale.lerp(lerpingTo.scale, alpha);
+		this.bend = this.bend + (lerpingTo.bend - this.bend) * alpha;
+
+		return this;
 	}
 
 	@Override

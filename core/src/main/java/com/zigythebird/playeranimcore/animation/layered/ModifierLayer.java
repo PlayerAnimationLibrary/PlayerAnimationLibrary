@@ -8,6 +8,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.bones.CustomBone;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.easing.EasingType;
+import com.zigythebird.playeranimcore.enums.FadeType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,13 +54,17 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
 
     @Override
     public void tick(AnimationData state) {
+        IAnimation top = getTopAnimation();
+        if (top != null) top.tick(state);
+        removeFinishedModifiers();
+    }
+
+    public void removeFinishedModifiers() {
         for (int i = 0; i < modifiers.size(); i++) {
             if (modifiers.get(i).canRemove()) {
                 removeModifier(i--);
             }
         }
-        IAnimation top = getTopAnimation();
-        if (top != null) top.tick(state);
     }
 
     public void addModifier(@NotNull AbstractModifier modifier, int idx) {
@@ -124,10 +129,14 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
      * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
      */
     public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable T newAnimation, boolean fadeFromNothing) {
-        if (fadeFromNothing || getAnimation() != null && getAnimation().isActive()) {
-            if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers)) {
-                fadeModifier.setTransitionAnimation(getAnimation());
-            }
+        if (fadeModifier.getFadeType() == FadeType.FADE_OUT)
+				throw new IllegalArgumentException("Gave fade-out abstract fade modifier, when fade-in expected in method stopWithFade.");
+
+        boolean animIsActive = getAnimation() != null && getAnimation().isActive();
+        if (fadeFromNothing || animIsActive) {
+            if (animIsActive)
+                fadeModifier.internalSetTransitionAnim(this.modifiers, getAnimation(), null);
+            fadeModifier.setAddedByParent();
             addModifierLast(fadeModifier);
         }
         this.setAnimation(newAnimation);
@@ -168,6 +177,7 @@ public class ModifierLayer<T extends IAnimation> implements IAnimation {
     public void setupAnim(AnimationData state) {
         IAnimation top = getTopAnimation();
         if (top != null) top.setupAnim(state);
+        removeFinishedModifiers();
     }
 
     @Override

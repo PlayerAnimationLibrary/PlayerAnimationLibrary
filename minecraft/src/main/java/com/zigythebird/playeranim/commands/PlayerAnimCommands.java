@@ -12,6 +12,8 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.AnimationController;
 import com.zigythebird.playeranimcore.animation.RawAnimation;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
+import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.network.AnimationBinary;
 import com.zigythebird.playeranimcore.network.LegacyAnimationBinary;
 import io.netty.buffer.ByteBuf;
@@ -56,6 +58,12 @@ public class PlayerAnimCommands {
                                 .executes(PlayerAnimCommands::executeBinary)
                         )
                 )
+        );
+        dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("stopTestPlayerAnimation")
+                .executes(PlayerAnimCommands::stopAnimation)
+        );
+        dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("stopTestPlayerAnimationWithFade")
+                .executes(PlayerAnimCommands::stopAnimationWithFade)
         );
         dispatcher.register((LiteralArgumentBuilder<T>) Commands.literal("testMannequin")
                 .then(Commands.argument("animationID", PalVersionCompat.INSTANCE.identifierArgument())
@@ -104,6 +112,24 @@ public class PlayerAnimCommands {
         );
         if (controller == null) return 0;
         controller.triggerAnimation(RawAnimation.begin().thenPlay(animation));
+        return 1;
+    }
+
+    private static int stopAnimation(CommandContext<CommandSourceStack> context) {
+        AnimationController controller = (AnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(
+                Objects.requireNonNull(Minecraft.getInstance().player), PlayerAnimLibMod.ANIMATION_LAYER_ID
+        );
+        if (controller == null) return 0;
+        controller.stop();
+        return 1;
+    }
+
+    private static int stopAnimationWithFade(CommandContext<CommandSourceStack> context) {
+        AnimationController controller = (AnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(
+                Objects.requireNonNull(Minecraft.getInstance().player), PlayerAnimLibMod.ANIMATION_LAYER_ID
+        );
+        if (controller == null) return 0;
+        controller.stopWithFade(AbstractFadeModifier.standardFadeIn(20, EasingType.EASE_IN_OUT_SINE));
         return 1;
     }
 

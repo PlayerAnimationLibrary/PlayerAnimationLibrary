@@ -42,6 +42,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.bones.*;
 import com.zigythebird.playeranimcore.easing.EasingType;
+import com.zigythebird.playeranimcore.enums.FadeType;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.enums.State;
 import com.zigythebird.playeranimcore.enums.TransformType;
@@ -110,6 +111,7 @@ public abstract class AnimationController implements IAnimation {
 	private boolean firstPersonFollowsCamera = false;
 	private int firstPersonTransitionLength = 0;
 	private final List<AbstractModifier> modifiers = new ArrayList<>();
+	private AbstractFadeModifier fadeOutAnim;
 
 	private final InternalAnimationAccessor internalAnimationAccessor = new InternalAnimationAccessor(this);
 
@@ -286,7 +288,7 @@ public abstract class AnimationController implements IAnimation {
 
 	@Override
 	public boolean isActive() {
-		return this.animationState.isActive();
+		return this.animationState.isActive() || this.fadeOutAnim != null;
 	}
 
 	@Nullable
@@ -312,6 +314,21 @@ public abstract class AnimationController implements IAnimation {
 	public void stop() {
 		this.animationState = State.STOPPED;
 		resetEventKeyFrames();
+	}
+
+	// TODO Make it so you can set a default easing and transition length, so you don't have to make an abstract fade modifier every time
+	/**
+	 * Same thing as the method above, but with fade. (duh)
+	 * @param fade The fade out modifier, MUST BE A FADE-IN NOT A FADE-OUT.
+	 */
+	public void stopWithFade(AbstractFadeModifier fade) {
+		if (this.animationState.isActive()) {
+			if (fade.getFadeType() == FadeType.FADE_OUT)
+				throw new IllegalArgumentException("Gave fade-out abstract fade modifier, when fade-in expected in method stopWithFade.");
+			this.fadeOutAnim = fade;
+			fade.setTransitionAnimation(this.getAnimationSnapshot());
+			stop();
+		}
 	}
 
 	/**
@@ -389,6 +406,7 @@ public abstract class AnimationController implements IAnimation {
 				this.currentAnimation = this.animationQueue.poll();
 				setupNewAnimation();
 				this.needsAnimationReload = false;
+				this.fadeOutAnim = null;
 
 				return;
 			}
@@ -448,14 +466,24 @@ public abstract class AnimationController implements IAnimation {
 	 * @param fadeFromNothing Do fade even if we go from nothing. (for KeyframeAnimation, it can be false by default)
 	 */
 	public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable RawAnimation newAnimation, boolean fadeFromNothing) {
+		if (fadeModifier.getFadeType() == FadeType.FADE_OUT)
+			throw new IllegalArgumentException("Gave fade-out abstract fade modifier, when fade-in expected in method replaceAnimationWithFade.");
+
 		if (fadeFromNothing || this.isActive()) {
-			if (!fadeModifier.replaceFadeBeforeFirstTick(modifiers) && this.isActive()) {
-				Map<String, ToggleablePlayerAnimBone> snapshots = new HashMap<>();
-				for (PlayerAnimBone bone : activeBones.values()) {
-					snapshots.put(bone.getName(), new ToggleablePlayerAnimBone(bone));
+			if (this.isActive()) {
+				// TODO Account for begin and end tick.
+				IAnimation transitionAnim;
+
+				if (this.fadeOutAnim != null) {
+					transitionAnim = AbstractFadeModifier.fadeToConst(this.fadeOutAnim, this.activeBones.keySet());
+					this.fadeOutAnim = null;
 				}
-				fadeModifier.setTransitionAnimation(new AnimationSnapshot(snapshots));
+				else
+					transitionAnim = this.getAnimationSnapshot();
+
+				fadeModifier.internalSetTransitionAnim(this.modifiers, transitionAnim, this.activeBones.keySet());
 			}
+			fadeModifier.setAddedByParent();
 			addModifierLast(fadeModifier);
 		}
 		this.triggerAnimation(newAnimation);
@@ -471,6 +499,42 @@ public abstract class AnimationController implements IAnimation {
 
 	public void replaceAnimationWithFade(@NotNull AbstractFadeModifier fadeModifier, @Nullable Animation newAnimation) {
 		replaceAnimationWithFade(fadeModifier, newAnimation, true);
+	}
+
+	@Nullable
+	public PlayerAnimBone getBoneSnapshot(String bone) {
+		if (this.activeBones.containsKey(bone))
+			return new AdvancedPlayerAnimBone(this.activeBones.get(bone));
+		if (this.pivotBones.containsKey(bone))
+			return new PlayerAnimBone(this.pivotBones.get(bone));
+		return null;
+	}
+
+	public AnimationSnapshot getAnimationSnapshot() {
+		Map<String, PlayerAnimBone> snapshots = new HashMap<>();
+		QueuedAnimation queuedAnimation = this.currentAnimation;
+		if (queuedAnimation != null) {
+			if (doingBeginTickFade(queuedAnimation)) {
+				for (String bone : this.activeBones.keySet()) {
+					if (this.bones.containsKey(bone))
+						snapshots.put(bone, new PlayerAnimBoneWithPerValueConstLerp(this.bones.get(bone), this.getAnimationTicks(), null));
+				}
+			} else if (doingEndTickFade(queuedAnimation)) {
+				for (String bone : this.activeBones.keySet()) {
+					if (this.bones.containsKey(bone))
+						snapshots.put(bone, new PlayerAnimBoneWithPerValueConstLerp(this.bones.get(bone), this.getAnimationTicks() - queuedAnimation.animation().data().<Float>get(ExtraAnimationData.END_TICK_KEY).get(), queuedAnimation.animation()));
+				}
+			}
+		}
+
+		if (snapshots.isEmpty()) {
+			for (String bone : this.activeBones.keySet()) {
+				if (this.bones.containsKey(bone))
+					snapshots.put(bone, new ToggleablePlayerAnimBone(this.bones.get(bone)));
+			}
+		}
+
+		return new AnimationSnapshot(snapshots);
 	}
 
 	/**
@@ -963,16 +1027,22 @@ public abstract class AnimationController implements IAnimation {
 		this.executedKeyFrames.clear();
 	}
 
+	// TODO Make this return void on the next update with breaking changes
 	public PlayerAnimBone get3DTransformRaw(@NotNull PlayerAnimBone bone) {
+		if (!this.animationState.isActive() && this.fadeOutAnim != null) {
+			this.fadeOutAnim.get3DTransform(bone);
+			return bone;
+		}
+
 		if (activeBones.containsKey(bone.getName())) {
 			PlayerAnimBone bone1 = activeBones.get(bone.getName());
 			QueuedAnimation queued = this.currentAnimation;
 			if (queued != null && bone1 instanceof AdvancedPlayerAnimBone advancedBone) {
 				ExtraAnimationData extraData = queued.animation().data();
-				if (queued.hasBeginTick() && extraData.<Float>get(ExtraAnimationData.BEGIN_TICK_KEY).get() > this.getAnimationTicks()) {
+				if (doingBeginTickFade(queued)) {
 					bone.beginOrEndTickLerp(advancedBone, this.getAnimationTicks(), null);
-				} else if (queued.hasEndTick() && extraData.<Float>get(ExtraAnimationData.END_TICK_KEY).get() <= this.getAnimationTicks()) {
-					bone.beginOrEndTickLerp(advancedBone, this.getAnimationTicks() - extraData.<Float>get(ExtraAnimationData.END_TICK_KEY).get(), this.currentAnimation.animation());
+				} else if (doingEndTickFade(queued)) {
+					bone.beginOrEndTickLerp(advancedBone, this.getAnimationTicks() - extraData.<Float>get(ExtraAnimationData.END_TICK_KEY).get(), queued.animation());
 				}
 				else bone.copyOtherBoneIfNotDisabled(bone1);
 			}
@@ -988,6 +1058,14 @@ public abstract class AnimationController implements IAnimation {
 			return;
 		}
 		get3DTransformRaw(bone);
+	}
+
+	public boolean doingBeginTickFade(@NotNull QueuedAnimation queuedAnimation) {
+        return queuedAnimation.hasBeginTick() && queuedAnimation.animation().data().<Float>get(ExtraAnimationData.BEGIN_TICK_KEY).get() > this.getAnimationTicks();
+	}
+
+	public boolean doingEndTickFade(@NotNull QueuedAnimation queuedAnimation) {
+		return queuedAnimation.hasEndTick() && queuedAnimation.animation().data().<Float>get(ExtraAnimationData.END_TICK_KEY).get() <= this.getAnimationTicks();
 	}
 
 	@Override
@@ -1030,11 +1108,10 @@ public abstract class AnimationController implements IAnimation {
 	@AutoreleasePool
 	public void tick(AnimationData state) {
 		this.animationData = state;
-		for (int i = 0; i < modifiers.size(); i++) {
-			if (modifiers.get(i).canRemove()) {
-				removeModifier(i--);
-			}
-		}
+
+		if (this.fadeOutAnim != null)
+			this.fadeOutAnim.tick(state);
+
 		if (!modifiers.isEmpty())
 			modifiers.getFirst().tick(state);
 		else {
@@ -1043,6 +1120,8 @@ public abstract class AnimationController implements IAnimation {
 				tick += 1;
 			}
 		}
+
+		removeFinishedModifiers();
 
 		// Not in process(), which a stopped controller no longer gets
 		if (this.animationState == State.STOPPED && !this.pivotBones.isEmpty()) {
@@ -1054,9 +1133,40 @@ public abstract class AnimationController implements IAnimation {
 	@Override
 	public void setupAnim(AnimationData state) {
 		this.animationData = state;
+
+		if (this.fadeOutAnim != null) {
+			boolean canRemoveFadeOutAnim = this.fadeOutAnim.calculateProgress(null) >= 1;
+
+			// Even if the fade out is finished, a fade in modifier might not be done fading into the faded out result!
+            if (canRemoveFadeOutAnim) {
+                for (int i = modifiers.size() - 1; i >= 0; i--) {
+                    if (modifiers.get(i) instanceof AbstractFadeModifier previous
+                            && previous.isAddedByParent()) {
+                        canRemoveFadeOutAnim = false;
+                        break;
+                    }
+                }
+			}
+
+			if (canRemoveFadeOutAnim)
+				this.fadeOutAnim = null;
+			else
+				this.fadeOutAnim.setupAnim(state);
+		}
+
 		if (!modifiers.isEmpty())
 			modifiers.getFirst().setupAnim(state);
 		else process(state);
+
+		removeFinishedModifiers();
+	}
+
+	public void removeFinishedModifiers() {
+		for (int i = 0; i < modifiers.size(); i++) {
+			if (modifiers.get(i).canRemove()) {
+				removeModifier(i--);
+			}
+		}
 	}
 
 	public Vec3f getBonePosition(String name) {
